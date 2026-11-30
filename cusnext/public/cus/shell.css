@@ -1139,12 +1139,7 @@ img.cus-zoomable { cursor: zoom-in; }
     padding: 8px 12px; margin-bottom: 12px; font-size: .85rem; }
 .cus-actas-bar a { color: #92400e; font-weight: 700; text-decoration: none; white-space: nowrap; }
 
-/* Đặt hàng: tab nhóm hàng cuộn ngang (số nhóm tuỳ bảng giá) + chọn ĐVT */
-.cus-dh-tabs-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
-.cus-dh-tabs-scroll::-webkit-scrollbar { display: none; }
-.cus-dh-tabs-scroll .cus-dh-tab { flex: 0 0 auto; padding: .6rem .9rem; white-space: nowrap; font-size: .85rem; }
-.cus-uom-select { width: 100%; height: 30px; padding: 0 6px; border: 1px solid var(--cus-border); border-radius: 8px;
-    background: var(--cus-surface); color: var(--cus-text); font-size: 16px; font-weight: 600; }
+/* Đặt hàng: tin nhắn đơn sau khi gửi */
 .cus-order-msg { white-space: pre-wrap; font-family: ui-monospace, monospace; background: var(--cus-surface-2);
     border: 1px solid var(--cus-border); padding: 12px; border-radius: 10px; max-height: 280px; overflow: auto;
     font-size: .82rem; line-height: 1.5; margin: 0; }
@@ -1170,3 +1165,30 @@ a.cus-kpi-link:hover { border-color: var(--cus-season-1); }
 .cus-pick-row:hover { border-color: var(--cus-season-1); }
 .cus-pick-row > span:first-child { display: flex; flex-direction: column; min-width: 0; }
 .cus-pick-meta { display: flex; gap: 4px; flex-shrink: 0; }
+
+/* Toast chỉ để ĐỌC — không được bắt chạm: gạt liên tiếp các công tắc ngay dưới toast mà toast
+   nuốt cú chạm thì thao tác mất (frappe-portal-spa, design-system §17). */
+.cus-toast { pointer-events: none; }
+
+/* Hiển thị sản phẩm (#/ql-sp): dòng + công tắc ẩn/hiện */
+.cus-ht-row { display: flex; align-items: center; gap: 10px; padding: 10px 2px;
+    border-bottom: 1px solid var(--cus-border); }
+.cus-ht-row:last-child { border-bottom: 0; }
+.cus-ht-row.cus-ht-group { background: var(--cus-surface-2); border-radius: 10px; padding: 10px;
+    border-bottom: 0; margin: 8px 0 4px; }
+.cus-ht-row.cus-ht-off .cus-ht-name { color: var(--cus-text-3); text-decoration: line-through; }
+.cus-ht-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cus-ht-note { font-size: .72rem; color: var(--cus-text-3); white-space: nowrap; }
+.cus-ht-note.cus-ht-own { color: var(--cus-season-1); font-weight: 700; }
+.cus-switch { flex: none; width: 46px; height: 28px; border-radius: 999px; border: 0; padding: 3px;
+    background: #cbd5e1; cursor: pointer; transition: background .15s ease; }
+.cus-switch > span { display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s ease; }
+.cus-switch.cus-on { background: var(--cus-success); }
+.cus-switch.cus-on > span { transform: translateX(18px); }
+.cus-switch:disabled { opacity: .5; cursor: default; }
+.cus-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.cus-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+    border: 1px solid var(--cus-border); background: var(--cus-surface); color: var(--cus-text);
+    font-size: .82rem; font-weight: 600; text-decoration: none; }
+.cus-chip:hover { border-color: var(--cus-season-1); }

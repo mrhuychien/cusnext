@@ -17,7 +17,8 @@
 <!-- Import map: version-bust MỌI shared module (lib/ + components/). ES static `import`
      KHÔNG kế thừa ?v= của module cha → thiếu remap thì trình duyệt chạy bản cache cũ
      (Frappe cache /assets 'immutable' 1 năm). PHẢI đặt trước mọi <script type="module">.
-     Thêm shared module mới → THÊM vào đây. View tự cache-bust qua assetVersion (shell.js). -->
+     Thêm shared module mới → THÊM vào đây (kể cả views/_config.js — view import tĩnh nó).
+     Các view còn lại tự cache-bust qua assetVersion (shell.js). -->
 <script type="importmap">
 {
   "imports": {
@@ -38,7 +39,8 @@
     "/assets/cusnext/cus/components/ql-nav.js": "/assets/cusnext/cus/components/ql-nav.js?v={{ cus_v }}",
     "/assets/cusnext/cus/components/qr.js": "/assets/cusnext/cus/components/qr.js?v={{ cus_v }}",
     "/assets/cusnext/cus/components/season-picker.js": "/assets/cusnext/cus/components/season-picker.js?v={{ cus_v }}",
-    "/assets/cusnext/cus/components/toast.js": "/assets/cusnext/cus/components/toast.js?v={{ cus_v }}"
+    "/assets/cusnext/cus/components/toast.js": "/assets/cusnext/cus/components/toast.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/views/_config.js": "/assets/cusnext/cus/views/_config.js?v={{ cus_v }}"
   }
 }
 </script>

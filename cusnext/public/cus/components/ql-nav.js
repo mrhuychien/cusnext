@@ -4,6 +4,7 @@ const ITEMS = [
     ['#/quan-ly', 'ov', '📊 Tổng quan'],
     ['#/ql-kh', 'kh', '👥 Khách hàng'],
     ['#/ql-tk', 'tk', '🔑 Tài khoản'],
+    ['#/ql-sp', 'sp', '🛍️ Hiển thị sản phẩm'],
     ['#/ql-don', 'don', '📝 Đơn chờ xử lý'],
 ];
 

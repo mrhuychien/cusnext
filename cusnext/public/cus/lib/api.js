@@ -61,8 +61,10 @@ export const cached = {
     dashboard(customer) {
         return store.ensure(`dashboard:${customer || ''}`, () => m('dashboard.summary', clean({ customer })), store.TTL.SHORT);
     },
-    catalog(customer) {
-        return store.ensure(`catalog:${customer || ''}`, () => m('catalog.items', clean({ customer })), store.TTL.MEDIUM);
+    /** Danh mục form đặt hàng của 1 khách cho danh sách mã `codes` (views/_config.js). */
+    catalog(customer, codes) {
+        return store.ensure(`catalog:${customer || ''}`,
+            () => m('catalog.items', clean({ customer, codes: JSON.stringify(codes) })), store.TTL.MEDIUM);
     },
     channels() {
         return store.ensure('channels', () => m('accounts.channels'), store.TTL.MEDIUM);

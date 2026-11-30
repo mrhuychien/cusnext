@@ -142,6 +142,7 @@ async function renderDetail(container, customer) {
             ${act('#/don-hang', 'fa-box', 'Đơn hàng')}
             ${act('#/cong-no', 'fa-coins', 'Công nợ')}
             ${act('#/thong-ke', 'fa-chart-column', 'Thống kê')}
+            ${act('#/ql-sp', 'fa-eye-slash', 'Ẩn / hiện sản phẩm')}
         </div>
         <div class="cus-kpi-grid" id="cus-kd-kpis">${'<div class="cus-skeleton" style="height:90px;"></div>'.repeat(4)}</div>
         <div class="cus-card cus-mt-3">

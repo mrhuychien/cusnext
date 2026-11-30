@@ -31,14 +31,30 @@ template, phiên / cookie của Frappe, dữ liệu ERPNext).
 - [ ] "Khoá" → máy khách bị đăng xuất, link không vào được; "Mở khoá" → link cũ dùng lại được.
 - [ ] Khách bấm Đăng xuất → về `/cus-login`, không tự vào lại.
 
-## 3. Khách — đặt hàng
+## 3. Khách — đặt hàng (cùng form npp)
 
-- [ ] Danh mục đúng **bảng giá của kênh** khách (đổi `Customer Group.default_price_list` → giá đổi theo).
-- [ ] Item có 2 ĐVT: đổi ĐVT → giá đổi; đặt 2 Thùng → Sales Invoice dòng `qty=2, uom=Thùng`, `stock_qty` đúng hệ số.
-- [ ] Gửi đơn → Sales Invoice **nháp**, đúng company / bảng giá / hạn thanh toán theo điều khoản khách, `custom_cus_note` có ghi chú.
+- [ ] Form có 2 tab Truyền Thống / Hàng Tết, thứ tự sản phẩm như `/npp`; thẻ ghi "…đ /thùng (N hộp)".
+- [ ] Giá/thùng đúng **bảng giá của kênh** khách (đổi `Customer Group.default_price_list` → giá đổi theo);
+      so 3 mã với `/npp` của một NPP dùng cùng bảng giá → trùng giá.
+- [ ] Thanh tổng "N thùng · …đ · … m³": m³ khớp `/npp` cho cùng giỏ hàng.
+- [ ] Đặt 2 thùng → Sales Invoice nháp có dòng `qty=2, uom=Thùng`, `stock_qty` đúng hệ số; đúng
+      company / bảng giá / hạn thanh toán theo điều khoản khách; `custom_cus_note` có ghi chú.
 - [ ] Pricing Rule đang chạy được áp (tổng tiền trên đơn = ERPNext tính).
+- [ ] Tin nhắn sau khi đặt: chia nhóm, TỔNG THÙNG / THỂ TÍCH / TỔNG TIỀN; "Sao chép & gửi Zalo" mở đúng số.
 - [ ] Sửa đơn nháp → dòng hàng được thay; xoá đơn nháp → mất khỏi Desk.
 - [ ] Đơn đã submit: không có nút Sửa / Xoá; gọi thẳng `update_order` bị từ chối.
+
+## 3b. Quản trị — ẩn / hiện sản phẩm (`#/ql-sp`)
+
+- [ ] Sau migrate có DocType `Cus Product Visibility`; `#/ql-sp` mở được, mặc định mọi công tắc bật.
+- [ ] Chọn 1 kênh → tắt "Cả nhóm: Hàng Tết" → khách thuộc kênh đó mất tab Hàng Tết trên form;
+      khách kênh khác không đổi.
+- [ ] Trong kênh đó bật lại riêng 1 mã Tết → khách thấy lại tab Tết với đúng 1 mã.
+- [ ] Chọn 1 khách của kênh đó → dòng đang ẩn ghi "theo kênh"; bật 1 mã → chỉ khách này thấy mã đó.
+- [ ] Khách bị ẩn mã X gọi thẳng `cusnext.api.orders.create_order` với mã X → "Sản phẩm không áp dụng…".
+- [ ] "Xoá cài đặt riêng" của khách → khách về theo kênh. Desk › Cus Product Visibility chỉ còn luật của kênh.
+- [ ] Item Group trên ERP của các mã trong tab Tết đúng là "Hàng Tết" (hoặc nhóm con) — nếu mã nằm
+      nhóm khác thì công tắc "Cả nhóm" không phủ mã đó (dòng nhóm trên màn hình cho thấy mã thuộc nhóm nào).
 
 ## 4. Cô lập dữ liệu (2 tài khoản của 2 khách khác nhau)
 

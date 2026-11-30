@@ -7,7 +7,7 @@ import { initSeason, openSeasonPicker } from './components/season-picker.js';
 import { highlightActiveRoute } from './components/bottom-nav.js';
 
 // PHẢI khớp SHELL_BUILD trong www/cus.py — đổi cả hai khi sửa shell / thêm route.
-const BUILD = '2026.11.30-1';
+const BUILD = '2026.11.30-2';
 
 const ctx = window.CUS_CONTEXT || {};
 if (!window.CUS_CONTEXT) console.error('[CUS] window.CUS_CONTEXT missing — kiểm tra www/cus.html');
@@ -65,8 +65,9 @@ const ROUTES = {
     '/ql-kh/:customer':['ql-khach',    'Chi tiết khách',   '/ql-kh'],
     '/ql-tk':          ['ql-taikhoan', 'Tài khoản khách',  '/ql-tk'],
     '/ql-don':         ['ql-don',      'Đơn chờ xử lý',    '/ql-don'],
+    '/ql-sp':          ['ql-hienthi',  'Hiển thị sản phẩm','/quan-ly'],
 };
-const MANAGER_ROUTES = new Set(['/quan-ly', '/ql-kh', '/ql-kh/:customer', '/ql-tk', '/ql-don']);
+const MANAGER_ROUTES = new Set(['/quan-ly', '/ql-kh', '/ql-kh/:customer', '/ql-tk', '/ql-don', '/ql-sp']);
 
 const esc = (s) => { const d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; };
 

@@ -12,7 +12,7 @@ no_cache = 1  # SPA shell — không cache phía server
 
 # PHẢI khớp `const BUILD` trong public/cus/shell.js (phát hiện shell cũ do cache CDN —
 # skill frappe-portal-spa, Luật vàng #2). Đổi cả hai mỗi lần thay đổi shell/route.
-SHELL_BUILD = "2026.11.30-1"
+SHELL_BUILD = "2026.11.30-2"
 
 
 def get_context(context: dict) -> dict:

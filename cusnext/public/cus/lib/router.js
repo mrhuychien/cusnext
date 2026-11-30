@@ -66,8 +66,10 @@ async function dispatch() {
 
 export function start() {
     window.addEventListener('hashchange', dispatch);
-    window.addEventListener('DOMContentLoaded', dispatch, { once: true });
-    if (document.readyState !== 'loading') dispatch();
+    // Vẽ lần đầu ĐÚNG 1 lần: module chạy khi trang đang 'interactive' (trước DOMContentLoaded) —
+    // vừa gọi ngay vừa nghe DOMContentLoaded thì mọi view render 2 lần, gọi API gấp đôi.
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', dispatch, { once: true });
+    else dispatch();
 }
 
 export function currentRoute() { return parseHash(); }

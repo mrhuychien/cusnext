@@ -5,7 +5,8 @@ Tạo/sửa/xoá ở server (không để client gọi frappe.client.*): tài kh
 DocType permission nào; mọi method tự kiểm phạm vi bằng `require_customer()` rồi mới
 `ignore_permissions`.
 - Giá: ERPNext tự áp theo bảng giá của khách (price_list_of) + pricing rule/khuyến mãi.
-- ĐVT: khách chọn trong các ĐVT của Item; `qty` = số lượng theo ĐVT đó (KHÔNG tự nhân hệ số).
+- ĐVT: form đặt theo THÙNG (catalog.order_uom); `qty` = số lượng theo ĐVT gửi lên, ERPNext tự
+  quy đổi sang ĐVT kho (KHÔNG tự nhân hệ số).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, today
 
+from . import visibility
 from ._utils import default_company, price_list_of, require_customer, si_fields
 
 NOTE_FIELD = "custom_cus_note"
@@ -43,10 +45,13 @@ def _valid_uoms(item_code: str) -> set:
 
 
 def _apply_items(si, items) -> None:
-    """Thay TOÀN BỘ dòng hàng của SI bằng `items` = [{item_code, qty, uom}]."""
+    """Thay TOÀN BỘ dòng hàng của SI bằng `items` = [{item_code, qty, uom}].
+
+    Chặn cả sản phẩm đang bị ẨN với khách / kênh (api/visibility.py) — ẩn trên form mà không
+    chặn ở đây thì vẫn đặt lách qua API được."""
     if isinstance(items, str):
         items = frappe.parse_json(items)
-    si.set("items", [])
+    wanted = []
     for row in items or []:
         code = (row.get("item_code") or "").strip()
         qty = cint(row.get("qty"))
@@ -54,9 +59,18 @@ def _apply_items(si, items) -> None:
             continue
         if qty > MAX_QTY:
             frappe.throw(_("Số lượng quá lớn: {0}").format(code))
-        item = frappe.db.get_value("Item", code, ["disabled", "is_sales_item", "stock_uom"], as_dict=True)
+        item = frappe.db.get_value(
+            "Item", code, ["disabled", "is_sales_item", "stock_uom", "item_group"], as_dict=True)
         if not item or item.disabled or not item.is_sales_item:
             frappe.throw(_("Sản phẩm không tồn tại hoặc đã ngừng bán: {0}").format(code))
+        wanted.append((code, qty, row, item))
+    hidden = visibility.hidden_codes(
+        si.customer, [{"item_code": code, "item_group": item.item_group} for code, _q, _r, item in wanted])
+    if hidden:
+        frappe.throw(_("Sản phẩm không áp dụng cho khách hàng này: {0}").format(", ".join(sorted(hidden))))
+
+    si.set("items", [])
+    for code, qty, row, item in wanted:
         uom = (row.get("uom") or "").strip() or item.stock_uom
         if uom not in _valid_uoms(code):
             frappe.throw(_("Đơn vị {0} không áp dụng cho sản phẩm {1}").format(uom, code))

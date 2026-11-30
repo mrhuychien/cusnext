@@ -8,8 +8,8 @@ cùng kiến trúc, cùng giao diện, nhưng không khoá vào một nhóm khá
 |---|---|---|
 | Khách | Customer Group = `NPP` | Mọi Customer, mọi Customer Group (kênh) |
 | Bảng giá | 1 bảng giá cố định | Theo khách → theo kênh → mặc định Selling Settings |
-| Danh mục | Danh sách mã cố định | Mọi Item đang bán có giá trong bảng giá của khách |
-| Đơn vị đặt | Thùng | Chọn trong các ĐVT của Item (mặc định Thùng nếu có) |
+| Form đặt hàng | 2 tab, đặt theo thùng | **Cùng form** (2 tab, thùng, giá/thùng + quy cách, m³, tin Zalo) |
+| Sản phẩm hiển thị | Mọi mã trong danh sách | Quản lý ẩn / hiện theo kênh hoặc theo từng khách |
 | Quyền dữ liệu của khách | `frappe.client.*` + DocPerm | Chỉ qua `cusnext.api.*` — tài khoản khách **không cần role nào** |
 
 ## Cài đặt
@@ -36,7 +36,7 @@ thiếu (`cusnext/setup.py`, chạy sau install và mỗi lần migrate) nên kh
 | Route | Nội dung |
 |---|---|
 | `/cus#/` | Trang chủ: công nợ, đơn chờ / đang giao, doanh số tháng, đơn gần đây |
-| `/cus#/dat-hang` | Đặt hàng: lọc nhóm hàng, tìm kiếm, chọn ĐVT, bàn phím số, xác nhận, sửa đơn nháp |
+| `/cus#/dat-hang` | Đặt hàng — cùng form npp: tab Truyền Thống / Hàng Tết, đặt theo thùng, bàn phím số, xác nhận, tin Zalo, sửa đơn nháp |
 | `/cus#/don-hang` | Danh sách đơn (lọc trạng thái / ngày) + chi tiết, vận chuyển, sửa / xoá đơn nháp |
 | `/cus#/cong-no` | Số dư, trong hạn / quá hạn, tuổi nợ, hoá đơn còn nợ, sổ công nợ |
 | `/cus#/thong-ke` | KPI, doanh số theo tháng, cơ cấu nhóm hàng, top sản phẩm |
@@ -48,6 +48,7 @@ thiếu (`cusnext/setup.py`, chạy sau install và mỗi lần migrate) nên kh
 | `/cus#/quan-ly` | Tổng quan mọi kênh: doanh số, so kỳ, công nợ, đơn chờ, bảng theo kênh, top khách |
 | `/cus#/ql-kh` | Khách hàng mọi kênh (lọc kênh, tìm, sắp xếp) → chi tiết: xem thay, **đặt hàng hộ** |
 | `/cus#/ql-tk` | **Tài khoản khách**: tạo cho khách có sẵn, tạo khách mới, link + QR, cấp lại, khoá, gán khách |
+| `/cus#/ql-sp` | **Hiển thị sản phẩm**: ẩn / hiện sản phẩm, nhóm sản phẩm theo kênh hoặc theo từng khách |
 | `/cus#/ql-don` | Đơn nháp đang chờ xử lý của mọi khách |
 
 ## Tài khoản khách: đăng nhập bằng link / QR
@@ -72,14 +73,32 @@ Khách mở link / quét QR là vào thẳng, không mật khẩu.
   trong `__Auth` (để quản trị xem lại link). Khoá nằm sau dấu `#` nên không vào log máy chủ.
 - `login_with_key` giới hạn 30 lượt / 5 phút / IP.
 
+## Form đặt hàng & ẩn / hiện sản phẩm
+
+**Danh sách sản phẩm trên form** (2 tab, thứ tự mã) nằm ở `cusnext/public/cus/views/_config.js`
+— giữ đồng bộ với `npp/public/npp/views/_config.js` khi thêm / bớt mã. Giá/thùng, quy cách và
+thể tích lấy từ ERPNext theo bảng giá của khách; mã không có trên ERP hoặc đã ngừng bán tự không
+hiện. Đơn vị đặt là **Thùng** (Item phải khai quy đổi Thùng; chưa khai thì đặt theo đơn vị kho).
+
+**Ẩn / hiện** (`/cus#/ql-sp`, hoặc nút "Ẩn / hiện sản phẩm" trong trang chi tiết khách): chọn một
+kênh (nhóm khách hàng) hoặc một khách, rồi gạt công tắc từng sản phẩm hoặc cả nhóm sản phẩm.
+
+- Mặc định mọi sản phẩm đều **hiện**. Tab hết sản phẩm hiện thì tự biến mất khỏi form của khách.
+- Thứ tự ưu tiên khi nhiều cài đặt cùng khớp: cài cho **khách** đè cài cho kênh → cài theo
+  **sản phẩm** đè cài theo nhóm sản phẩm → nhóm sản phẩm con đè nhóm cha.
+- Ẩn là chặn thật: sản phẩm bị ẩn cũng **không đặt được** qua API (`orders.py` kiểm lại).
+- Chỉ lưu cài đặt khi nó khác trạng thái đang thừa hưởng; "Xoá cài đặt riêng" đưa kênh / khách
+  về theo cấp trên. Luật lưu ở DocType `Cus Product Visibility` (xem / sửa trên Desk cũng được).
+- Quản trị đặt hàng hộ cũng thấy đúng danh mục khách thấy.
+
 ## Cấu hình (tuỳ chọn, `site_config.json`)
 
 | Khoá | Ý nghĩa | Mặc định |
 |---|---|---|
 | `cusnext_company` | Công ty xuất hoá đơn | Global Defaults › Default Company |
 | `cusnext_price_list` | Bảng giá khi khách và kênh đều không có | Selling Settings › Default Price List |
-| `cusnext_order_uom` | ĐVT đặt hàng mặc định nếu Item có khai | `Thùng` |
-| `cusnext_zalo_phone` | SĐT Zalo nhận đơn (nút "Sao chép & gửi Zalo") | trống |
+| `cusnext_order_uom` | ĐVT đặt hàng (Item phải khai quy đổi) | `Thùng` |
+| `cusnext_zalo_phone` | SĐT Zalo nhận đơn (nút "Sao chép & gửi Zalo") | số trong `_config.js` |
 
 Bảng giá của khách: `Customer.default_price_list` → `Customer Group.default_price_list` → mặc định.
 **Mỗi kênh nên đặt bảng giá ở Customer Group.**
@@ -89,6 +108,7 @@ Bảng giá của khách: `Customer.default_price_list` → `Customer Group.defa
 - **Đơn hàng = Sales Invoice nháp** (như npp) → vận hành xử lý một luồng. Giá do ERPNext áp theo
   bảng giá + Pricing Rule.
 - Ghi chú của khách: `Sales Invoice.custom_cus_note`.
+- Thể tích (m³) đọc từ `Item.custom_thể_tích` (cm³ / đơn vị kho) nếu site có; không có thì 0.
 - Field vận chuyển (`custom_trạng_thái_vận_chuyển`, `custom_chuyến_xe`, …) do hệ thống chính quản
   lý; cusnext chỉ **đọc nếu site có**.
 - Doanh số loại hoá đơn opening; công nợ = số dư GL (giữ opening); so kỳ cùng số ngày.
@@ -103,12 +123,15 @@ cusnext/
 │   ├── auth.py         đăng nhập link/QR
 │   ├── accounts.py     quản trị tài khoản + tạo khách hàng
 │   ├── catalog.py · orders.py · dashboard.py · outstanding.py · analytics.py
+│   ├── visibility.py   ẩn / hiện sản phẩm theo kênh / khách (+ _visibility_core.py thuần)
 │   └── manager.py      số liệu mọi kênh
+├── cus_portal/doctype/cus_product_visibility/   # luật ẩn / hiện
 ├── setup.py        # tạo Custom Field còn thiếu
 ├── www/            # cus.html/.py (SPA shell) · cus-login.html (đăng nhập link/QR)
 └── public/cus/     # SPA vanilla JS, không build: shell.js · lib/ · components/ · views/
 tests/
-├── auth_check.py   # luồng đăng nhập + quyền, chạy không cần bench
+├── auth_check.py        # luồng đăng nhập + quyền, chạy không cần bench
+├── visibility_check.py  # thứ tự ưu tiên ẩn / hiện + API cài đặt, không cần bench
 └── smoke.md        # checklist thử tay trên site thật
 ```
 
@@ -117,7 +140,7 @@ tests/
 ```bash
 python3 -m py_compile cusnext/*.py cusnext/api/*.py cusnext/www/*.py
 for f in cusnext/public/cus/shell.js cusnext/public/cus/{lib,components,views}/*.js; do node --check "$f"; done
-python3 -B tests/auth_check.py
+python3 -B tests/auth_check.py && python3 -B tests/visibility_check.py
 ```
 
 Thêm shared module (`lib/`, `components/`) → **thêm vào import map** trong `www/cus.html`.
