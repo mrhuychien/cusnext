@@ -1,0 +1,60 @@
+# Smoke test — Cus Portal trên site thật
+
+Chạy sau `migrate → build → restart`. `tests/auth_check.py` và thử trình duyệt với API giả đã
+phủ luồng quyền + giao diện; các mục dưới đây là phần **chỉ site thật mới kiểm được** (SQL,
+template, phiên / cookie của Frappe, dữ liệu ERPNext).
+
+## 0. Sau cài
+
+- [ ] `bench --site <site> console` → `frappe.get_meta("User").has_field("custom_portal_login_hash")` = True,
+      `…has_field("custom_customer")` = True, `frappe.get_meta("Sales Invoice").has_field("custom_cus_note")` = True.
+- [ ] Nếu site có npp: Custom Field `User-custom_customer` vẫn `module = NPP Portal` (cusnext không đụng).
+- [ ] Mở `/cus` khi chưa đăng nhập → về `/cus-login` → có nút "Đăng nhập bằng mật khẩu".
+
+## 1. Quản trị — tài khoản (role Sales Manager)
+
+- [ ] `/cus` vào thẳng `#/quan-ly`; số Doanh số / Công nợ khớp báo cáo ERPNext cùng kỳ.
+- [ ] `#/ql-tk` → "Tạo tài khoản cho khách có sẵn" → tìm khách → tạo → hiện QR + link.
+- [ ] Desk › User: user mới là **Website User**, không role, `custom_customer` đúng khách.
+- [ ] "Tạo khách hàng mới" (có SĐT + địa chỉ) → Desk › Customer có đúng nhóm, Contact và Address chính.
+- [ ] Tạo trùng SĐT / trùng MST → báo lỗi tiếng Việt, không tạo bản ghi dở.
+
+## 2. Đăng nhập link / QR + giữ phiên
+
+- [ ] Quét QR bằng điện thoại (Chrome/Safari) → vào `/cus`, thanh địa chỉ không còn khoá.
+- [ ] Mở link trong trình duyệt **của Zalo** → vào được; nếu báo "chặn cookie" thì ghi nhận máy / app.
+- [ ] Đóng trình duyệt, mở lại `/cus` → vẫn đăng nhập.
+- [ ] **Giữ phiên**: Desk › User › tài khoản khách › "Log out from all devices" (hoặc xoá cookie `sid`)
+      → mở lại `/cus#/don-hang` → tự đăng nhập lại và về đúng trang Đơn hàng.
+- [ ] Quản trị bấm thử link ngay trên máy đang đăng nhập quản trị → chuyển sang tài khoản khách (không lỗi 400).
+- [ ] "Cấp lại link" → link cũ báo hết hiệu lực; máy khách cũ bị đăng xuất.
+- [ ] "Khoá" → máy khách bị đăng xuất, link không vào được; "Mở khoá" → link cũ dùng lại được.
+- [ ] Khách bấm Đăng xuất → về `/cus-login`, không tự vào lại.
+
+## 3. Khách — đặt hàng
+
+- [ ] Danh mục đúng **bảng giá của kênh** khách (đổi `Customer Group.default_price_list` → giá đổi theo).
+- [ ] Item có 2 ĐVT: đổi ĐVT → giá đổi; đặt 2 Thùng → Sales Invoice dòng `qty=2, uom=Thùng`, `stock_qty` đúng hệ số.
+- [ ] Gửi đơn → Sales Invoice **nháp**, đúng company / bảng giá / hạn thanh toán theo điều khoản khách, `custom_cus_note` có ghi chú.
+- [ ] Pricing Rule đang chạy được áp (tổng tiền trên đơn = ERPNext tính).
+- [ ] Sửa đơn nháp → dòng hàng được thay; xoá đơn nháp → mất khỏi Desk.
+- [ ] Đơn đã submit: không có nút Sửa / Xoá; gọi thẳng `update_order` bị từ chối.
+
+## 4. Cô lập dữ liệu (2 tài khoản của 2 khách khác nhau)
+
+- [ ] Khách A mở `#/don-hang/<đơn của B>` → "Không tìm thấy đơn".
+- [ ] Console trình duyệt khách A: `frappe.call({method:'cusnext.api.dashboard.summary', args:{customer:'<B>'}})` → trả số của **A**.
+- [ ] Khách A gọi `cusnext.api.manager.overview` / `cusnext.api.accounts.list_accounts` → 403.
+- [ ] Khách A mở `/app` → không vào được Desk.
+
+## 5. Số liệu
+
+- [ ] Công nợ trang chủ = `#/cong-no` = Accounts Receivable của khách.
+- [ ] `#/quan-ly`: tổng các kênh = tổng toàn bộ; lọc 1 kênh ra đúng dòng kênh đó.
+- [ ] `#/ql-kh` sắp theo Công nợ → khớp top nợ trên ERPNext.
+
+## 6. Cache / phiên bản
+
+- [ ] Sau deploy, F5 thường là thấy bản mới (không cần Ctrl+Shift+R).
+- [ ] Không thấy băng đỏ "đang chạy bản cũ do cache"; nếu thấy → xem skill `frappe-portal-spa`
+      (`references/stale-shell-defense.md`).

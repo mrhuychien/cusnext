@@ -1,0 +1,128 @@
+# Cus Portal (cusnext)
+
+Trang **đặt hàng & quản trị bán hàng cho TẤT CẢ khách hàng trên MỌI kênh** của Công ty Cổ phần
+Hoàng Giang. Anh em với [nextnpp](https://github.com/mrhuychien/nextnpp) (portal riêng kênh NPP):
+cùng kiến trúc, cùng giao diện, nhưng không khoá vào một nhóm khách.
+
+| | nextnpp (`/npp`) | cusnext (`/cus`) |
+|---|---|---|
+| Khách | Customer Group = `NPP` | Mọi Customer, mọi Customer Group (kênh) |
+| Bảng giá | 1 bảng giá cố định | Theo khách → theo kênh → mặc định Selling Settings |
+| Danh mục | Danh sách mã cố định | Mọi Item đang bán có giá trong bảng giá của khách |
+| Đơn vị đặt | Thùng | Chọn trong các ĐVT của Item (mặc định Thùng nếu có) |
+| Quyền dữ liệu của khách | `frappe.client.*` + DocPerm | Chỉ qua `cusnext.api.*` — tài khoản khách **không cần role nào** |
+
+## Cài đặt
+
+```bash
+cd ~/frappe-bench
+bench get-app cusnext git@github.com:mrhuychien/cusnext.git
+bench --site <site> install-app cusnext
+bench --site <site> migrate
+bench build --app cusnext
+bench restart
+```
+
+Truy cập: `https://<site>/cus`
+
+Chạy cùng site với `npp` được: hai app dùng chung `User.custom_customer` và
+`User.custom_portal_login_hash`. cusnext **không** ship Custom Field qua fixtures mà tạo khi còn
+thiếu (`cusnext/setup.py`, chạy sau install và mỗi lần migrate) nên không giành field với npp.
+
+## Màn hình
+
+**Khách hàng** (tài khoản gán 1 Customer)
+
+| Route | Nội dung |
+|---|---|
+| `/cus#/` | Trang chủ: công nợ, đơn chờ / đang giao, doanh số tháng, đơn gần đây |
+| `/cus#/dat-hang` | Đặt hàng: lọc nhóm hàng, tìm kiếm, chọn ĐVT, bàn phím số, xác nhận, sửa đơn nháp |
+| `/cus#/don-hang` | Danh sách đơn (lọc trạng thái / ngày) + chi tiết, vận chuyển, sửa / xoá đơn nháp |
+| `/cus#/cong-no` | Số dư, trong hạn / quá hạn, tuổi nợ, hoá đơn còn nợ, sổ công nợ |
+| `/cus#/thong-ke` | KPI, doanh số theo tháng, cơ cấu nhóm hàng, top sản phẩm |
+
+**Quản trị** (role `Sales Manager` / `Accounts Manager` / `System Manager`)
+
+| Route | Nội dung |
+|---|---|
+| `/cus#/quan-ly` | Tổng quan mọi kênh: doanh số, so kỳ, công nợ, đơn chờ, bảng theo kênh, top khách |
+| `/cus#/ql-kh` | Khách hàng mọi kênh (lọc kênh, tìm, sắp xếp) → chi tiết: xem thay, **đặt hàng hộ** |
+| `/cus#/ql-tk` | **Tài khoản khách**: tạo cho khách có sẵn, tạo khách mới, link + QR, cấp lại, khoá, gán khách |
+| `/cus#/ql-don` | Đơn nháp đang chờ xử lý của mọi khách |
+
+## Tài khoản khách: đăng nhập bằng link / QR
+
+Quản trị tạo tài khoản ở `/cus#/ql-tk` (hoặc trong trang chi tiết khách):
+
+1. **Khách đã có trên ERPNext** → "Tạo tài khoản cho khách có sẵn" → tìm Customer → tạo.
+2. **Khách chưa có** → "Tạo khách hàng mới": nhập tên, kênh, khu vực, SĐT, MST, địa chỉ →
+   tạo Customer (kèm Contact / Address chính) và tài khoản trong một bước.
+
+Mỗi tài khoản nhận một **link** `https://<site>/cus-login#k=<khoá>` và **mã QR** của link đó.
+Khách mở link / quét QR là vào thẳng, không mật khẩu.
+
+- **Giữ phiên đăng nhập**: máy đã mở link lưu khoá lại; khi phiên Frappe hết hạn
+  (System Settings › Session Expiry, mặc định 240 giờ không hoạt động), `/cus` tự đăng nhập lại
+  bằng khoá đã lưu — khách không phải quét lại.
+- **Link tương đương mật khẩu.** Lộ link / khách đổi máy → "Cấp lại link": link cũ chết, mọi thiết
+  bị bị đăng xuất. "Khoá" tài khoản cũng đăng xuất ngay.
+- Link **chỉ** đăng nhập được tài khoản portal (Website User, không role quản trị, đã gán
+  Customer). Tài khoản nội bộ không bao giờ đăng nhập / bị thao tác qua chức năng này.
+- Lưu trữ: User chỉ giữ SHA-256 của khoá (`custom_portal_login_hash`); bản mã hoá của khoá nằm
+  trong `__Auth` (để quản trị xem lại link). Khoá nằm sau dấu `#` nên không vào log máy chủ.
+- `login_with_key` giới hạn 30 lượt / 5 phút / IP.
+
+## Cấu hình (tuỳ chọn, `site_config.json`)
+
+| Khoá | Ý nghĩa | Mặc định |
+|---|---|---|
+| `cusnext_company` | Công ty xuất hoá đơn | Global Defaults › Default Company |
+| `cusnext_price_list` | Bảng giá khi khách và kênh đều không có | Selling Settings › Default Price List |
+| `cusnext_order_uom` | ĐVT đặt hàng mặc định nếu Item có khai | `Thùng` |
+| `cusnext_zalo_phone` | SĐT Zalo nhận đơn (nút "Sao chép & gửi Zalo") | trống |
+
+Bảng giá của khách: `Customer.default_price_list` → `Customer Group.default_price_list` → mặc định.
+**Mỗi kênh nên đặt bảng giá ở Customer Group.**
+
+## Quy ước dữ liệu
+
+- **Đơn hàng = Sales Invoice nháp** (như npp) → vận hành xử lý một luồng. Giá do ERPNext áp theo
+  bảng giá + Pricing Rule.
+- Ghi chú của khách: `Sales Invoice.custom_cus_note`.
+- Field vận chuyển (`custom_trạng_thái_vận_chuyển`, `custom_chuyến_xe`, …) do hệ thống chính quản
+  lý; cusnext chỉ **đọc nếu site có**.
+- Doanh số loại hoá đơn opening; công nợ = số dư GL (giữ opening); so kỳ cùng số ngày.
+- Kênh của hoá đơn tính theo nhóm khách **hiện tại** của khách.
+
+## Cấu trúc
+
+```
+cusnext/
+├── api/            # whitelisted method (mỗi method kiểm quyền ở dòng đầu)
+│   ├── _utils.py       require_customer (self-view) · guard_manager · price_list_of
+│   ├── auth.py         đăng nhập link/QR
+│   ├── accounts.py     quản trị tài khoản + tạo khách hàng
+│   ├── catalog.py · orders.py · dashboard.py · outstanding.py · analytics.py
+│   └── manager.py      số liệu mọi kênh
+├── setup.py        # tạo Custom Field còn thiếu
+├── www/            # cus.html/.py (SPA shell) · cus-login.html (đăng nhập link/QR)
+└── public/cus/     # SPA vanilla JS, không build: shell.js · lib/ · components/ · views/
+tests/
+├── auth_check.py   # luồng đăng nhập + quyền, chạy không cần bench
+└── smoke.md        # checklist thử tay trên site thật
+```
+
+## Kiểm trước khi ship
+
+```bash
+python3 -m py_compile cusnext/*.py cusnext/api/*.py cusnext/www/*.py
+for f in cusnext/public/cus/shell.js cusnext/public/cus/{lib,components,views}/*.js; do node --check "$f"; done
+python3 -B tests/auth_check.py
+```
+
+Thêm shared module (`lib/`, `components/`) → **thêm vào import map** trong `www/cus.html`.
+Sửa shell / thêm route → đổi `BUILD` (`shell.js`) **và** `SHELL_BUILD` (`www/cus.py`) cho khớp.
+
+## License
+
+MIT — private app.
