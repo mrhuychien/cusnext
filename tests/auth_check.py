@@ -15,8 +15,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fakefrappe  # noqa: E402
 
-APP = os.environ.get("APP", "cusnext")
-s = fakefrappe.install(os.path.dirname(HERE))
+ROOT = os.path.dirname(HERE)
+# Cùng 1 file kiểm cho cả 2 repo (cusnext / nextnpp): tự nhận app theo thư mục.
+APP = next(a for a in ("cusnext", "npp") if os.path.isdir(os.path.join(ROOT, a, "api")))
+s = fakefrappe.install(ROOT)
 frappe = sys.modules["frappe"]
 auth = __import__(f"{APP}.api.auth", fromlist=["x"])
 accounts = __import__(f"{APP}.api.accounts", fromlist=["x"])
@@ -87,10 +89,12 @@ ok(not s.inserts, "không có bản ghi nào bị tạo bởi người không c�
 as_user("ql@x.vn")
 a = accounts.create_account("KH-1", full_name="Chị Lan", phone="0912 345 678")
 u = s.docs["User"][a["user"]]
-ok(a["user"] == "0912345678@kh.local" or a["user"].startswith("0912345678@"), "email sinh từ SĐT: " + a["user"])
+DOMAIN = "@" + accounts.EMAIL_DOMAIN
+ok(a["user"] == "0912345678" + DOMAIN, "email sinh từ SĐT: " + a["user"])
 ok(u["custom_customer"] == "KH-1" and u["user_type"] == "Website User" and u["enabled"] == 1,
    "user mới: gán đúng khách, Website User, đang bật")
-ok(u.get("username") == "0912345678" and u.get("send_welcome_email") == 0, "username = SĐT, không gửi mail chào")
+ok(u.get("username") == "0912345678" and u.get("mobile_no") == "0912345678" and u.get("send_welcome_email") == 0,
+   "username = mobile_no = SĐT chỉ chữ số, không gửi mail chào")
 page = auth.LOGIN_PAGE
 ok(a["login_url"].startswith(f"https://erp.test{page}#k="), "login_url dạng <site>" + page + "#k=…")
 key = a["login_url"].split("#k=")[1]
@@ -100,7 +104,7 @@ ok(raises(frappe.ValidationError, accounts.create_account, "KH-1", phone="091234
 ok(raises(frappe.ValidationError, accounts.create_account, "KH-OFF"), "khách disabled: không tạo tài khoản")
 ok(raises(frappe.ValidationError, accounts.create_account, "KH-KHONG-CO"), "khách không tồn tại bị chặn")
 b = accounts.create_account("KH-1")     # không SĐT, không tên
-ok(s.docs["User"][b["user"]]["first_name"] == "Khách Một" and b["user"].endswith("@kh.local"),
+ok(s.docs["User"][b["user"]]["first_name"] == "Khách Một" and b["user"].endswith(DOMAIN),
    "không nhập gì: tên = tên khách, email tự sinh: " + b["user"])
 c = accounts.create_account("KH-1")
 ok(c["user"] != b["user"], "1 khách nhiều tài khoản: email không trùng — " + c["user"])
@@ -184,13 +188,59 @@ ok(raises(frappe.ValidationError, accounts.create_customer, "", GROUP), "thiếu
 ok(raises(frappe.ValidationError, accounts.create_customer, "Trùng MST", GROUP, tax_id="0109"), "trùng MST bị chặn")
 r2 = accounts.create_customer("Không tài khoản", GROUP, with_account=0)
 ok(r2["account"] is None, "with_account=0: chỉ tạo khách")
+ok(accounts.CHANNEL_GROUP == {"npp": "NPP", "cusnext": None}[APP],
+   f"{APP}: CHANNEL_GROUP = {accounts.CHANNEL_GROUP!r} (npp khoá kênh NPP, cusnext mọi kênh)")
 if accounts.CHANNEL_GROUP:
+    s.docs["User"]["kenhkhac@kh.local"] = {"enabled": 1, "user_type": "Website User", "custom_customer": "KH-KHAC"}
+    for fn, args in ((accounts.login_link, ()), (accounts.reset_login_link, ()), (accounts.set_active, (0,)),
+                     (accounts.assign_customer, ("KH-1",))):
+        ok(raises(frappe.PermissionError, fn, "kenhkhac@kh.local", *args),
+           f"app khoá kênh: {fn.__name__} không đụng tài khoản của khách kênh khác")
+    ok(raises(frappe.ValidationError, accounts.assign_customer, PORTAL, "KH-KHAC"), "app khoá kênh: không gán sang khách kênh khác")
     r3 = accounts.create_customer("Ép kênh", "Khác", with_account=0)
     ok(s.docs["Customer"][r3["customer"]]["customer_group"] == accounts.CHANNEL_GROUP,
        "app khoá kênh: khách mới LUÔN vào nhóm " + accounts.CHANNEL_GROUP)
     ok(raises(frappe.ValidationError, accounts.create_account, "KH-KHAC"), "app khoá kênh: không tạo tài khoản cho khách kênh khác")
 else:
     ok(raises(frappe.ValidationError, accounts.create_customer, "Sai kênh", "Không có"), "kênh không tồn tại bị chặn")
+
+# ── 7b. role của tài khoản mới (app đọc dữ liệu bằng quyền role — npp) ───
+if hasattr(accounts, "account_roles"):
+    as_user("ql@x.vn")
+    s.docs["Role"] = {r: {"desk_access": 0} for r in ("NPP", "Customer", "Sales Staff", "Khach VIP")}
+    s.docs["Role"].update({r: {"desk_access": 1} for r in ("Sales Manager", "Sales User", "Accounts Manager")})
+
+    def has_roles(user, *roles):
+        for r in roles:
+            s.docs["Has Role"][f"{user}|{r}"] = {"parenttype": "User", "parent": user, "role": r}
+
+    def roles_of(user):
+        return sorted(r["role"] for r in s.docs["Has Role"].values() if r["parent"] == user)
+
+    s.docs["Has Role"].clear()
+    ok(accounts.account_roles() == ["Customer", "NPP"], "chưa có tài khoản mẫu → role dự phòng có trên site")
+    # 3 tài khoản NPP đang chạy: 2 cái {Customer, NPP, Khach VIP}, 1 cái {Customer} + role lạc
+    for i, rs in enumerate((("Customer", "NPP", "Khach VIP"), ("Customer", "NPP", "Khach VIP", "Sales Staff"),
+                            ("Customer", "Sales Manager"))):
+        s.docs["User"][f"cu{i}@x"] = {"enabled": 1, "user_type": "Website User", "custom_customer": "KH-2"}
+        has_roles(f"cu{i}@x", *rs)
+    s.docs["User"]["khac@x"] = {"enabled": 1, "user_type": "Website User", "custom_customer": "KH-KHAC"}
+    has_roles("khac@x", "Sales User")
+    ok(accounts.account_roles() == ["Customer", "Khach VIP", "NPP"],
+       "học role theo tài khoản NPP đang chạy (bộ phổ biến nhất), bỏ Sales Staff / role quản lý / kênh khác")
+    ok(accounts.new_account_roles() == ["Customer", "Khach VIP", "NPP"], "new_account_roles cho form xem trước")
+    n = accounts.create_account("KH-2", phone="0933111222")
+    ok(roles_of(n["user"]) == ["Customer", "Khach VIP", "NPP"] and n["roles"] == roles_of(n["user"]),
+       "tài khoản mới được cấp đúng bộ role + trả về cho giao diện")
+    ok(s.docs["User"][n["user"]]["user_type"] == "Website User", "có role nhưng vẫn là Website User (không vào Desk)")
+    as_user("Guest")
+    ok(auth.login_with_key(n["login_url"].split("#k=")[1])["user"] == n["user"], "tài khoản có role portal: link đăng nhập được")
+    as_user("ql@x.vn")
+    frappe.conf["npp_account_roles"] = ["NPP", "Sales Manager", "Sales User", "Không Có", "Sales Staff"]
+    ok(accounts.account_roles() == ["NPP"], "site_config: chỉ nhận role portal có thật — không bao giờ cấp role quản lý / desk")
+    frappe.conf.pop("npp_account_roles")
+    r5 = accounts.create_customer("NPP có role", GROUP, phone="0944000111")
+    ok(r5["account"]["roles"] == ["Customer", "Khach VIP", "NPP"], "tạo NPP mới: tài khoản kèm theo cũng được cấp role")
 
 # ── 8. thiếu custom field (chưa migrate) → báo rõ, không tạo dở ──────────
 s.meta["User"].fields.discard("custom_portal_login_hash")

@@ -58,6 +58,14 @@ class Doc:
     def get(self, k, default=None):
         return self._d.get(k, default)
 
+    def add_roles(self, *roles):
+        """User.add_roles: ghi Has Role; role có desk_access → Frappe đổi user_type thành System User."""
+        for r in roles:
+            self._s.docs["Has Role"][f"{self._d['name']}|{r}"] = {"parenttype": "User", "parent": self._d["name"], "role": r}
+            self._s.roles.setdefault(self._d["name"], set()).add(r)
+            if self._s.docs["Role"].get(r, {}).get("desk_access"):
+                self._s.docs["User"][self._d["name"]]["user_type"] = "System User"
+
     def insert(self, ignore_permissions=False):
         self._s.inserts.append((self.doctype, ignore_permissions))
         if self.doctype == "User":
@@ -78,7 +86,7 @@ class Doc:
 
 class State:
     def __init__(self):
-        self.docs = {"User": {}, "Customer": {}, "Customer Group": {}, "Territory": {}}
+        self.docs = {"User": {}, "Customer": {}, "Customer Group": {}, "Territory": {}, "Role": {}, "Has Role": {}}
         self.meta = {
             "User": Meta(["email", "first_name", "full_name", "enabled", "user_type", "mobile_no", "username",
                           "send_welcome_email", "custom_customer", "custom_portal_login_hash"]),
@@ -97,7 +105,10 @@ def _match(row, name, filters):
         return name == filters
     for k, v in (filters or {}).items():
         val = name if k == "name" else row.get(k)
-        if val != v:
+        if isinstance(v, (list, tuple)) and len(v) == 2 and v[0] == "in":
+            if val not in v[1]:
+                return False
+        elif val != v:
             return False
     return True
 
@@ -132,9 +143,12 @@ def install(app_parent: str) -> State:
     f.log_error = lambda *a, **k: None
     f.get_traceback = lambda: ""
 
-    def get_all(dt, filters=None, pluck=None, limit=None, **_k):
-        rows = [n for n, r in s.docs.get(dt, {}).items() if _match(r, n, filters)]
-        return rows[:limit] if limit else rows
+    def get_all(dt, filters=None, fields=None, pluck=None, limit=None, **_k):
+        rows = [{**r, "name": n} for n, r in s.docs.get(dt, {}).items() if _match(r, n, filters)]
+        rows = rows[:limit] if limit else rows
+        if fields:
+            return [_Dict({k: r.get(k) for k in fields}) for r in rows]
+        return [r.get(pluck or "name") for r in rows]
 
     f.get_all = get_all
 
