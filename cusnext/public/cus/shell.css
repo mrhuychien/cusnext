@@ -1,0 +1,1172 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   CUS PORTAL — Shell stylesheet (port từ npp: prefix cus-)
+   - All classes prefixed `.cus-` to avoid Bootstrap collision in ERPNext
+   - Mobile-first; desktop overrides via @media (min-width: 768px)
+   - Season system: class .cus-spring/.cus-summer/.cus-autumn/.cus-winter
+     applied to .cus-app (NOT body — ERPNext owns body class list)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ─── Design tokens ─── */
+:root {
+    --cus-bg: #f8fafc;
+    --cus-surface: #ffffff;
+    --cus-surface-2: #f1f5f9;
+    --cus-text: #0f172a;
+    --cus-text-2: #475569;
+    --cus-text-3: #94a3b8;
+    --cus-text-muted: var(--cus-text-3);   /* alias — .cus-cn-flabel/.cus-cn-card-* & vài view dùng tên này */
+    --cus-border: #e2e8f0;
+
+    --cus-primary: #3b82f6;
+    --cus-success: #10b981;
+    --cus-danger:  #ef4444;
+    --cus-warning: #f59e0b;
+
+    --cus-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --cus-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+    --cus-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.10);
+
+    --cus-radius-sm: 10px;
+    --cus-radius-md: 14px;
+    --cus-radius-lg: 20px;
+    --cus-radius-xl: 28px;
+
+    --cus-header-h: 56px;
+    --cus-bottom-h: 64px;
+
+    /* Season defaults (spring) */
+    --cus-season-1:  #ff6b9d;
+    --cus-season-2:  #ffc371;
+    --cus-season-grad: linear-gradient(135deg, #ff6b9d, #ffc371);
+    --cus-season-bg:   linear-gradient(135deg, #fff5f7 0%, #ffe8f0 30%, #fff0e6 70%, #fef7ff 100%);
+    --cus-season-glow: rgba(255, 107, 157, 0.15);
+}
+
+.cus-app.cus-spring {
+    --cus-season-1:  #ff6b9d; --cus-season-2: #ffc371;
+    --cus-season-grad: linear-gradient(135deg, #ff6b9d, #ffc371);
+    --cus-season-bg:   linear-gradient(135deg, #fff5f7 0%, #ffe8f0 30%, #fff0e6 70%, #fef7ff 100%);
+    --cus-season-glow: rgba(255, 107, 157, 0.15);
+}
+.cus-app.cus-summer {
+    --cus-season-1:  #4facfe; --cus-season-2: #ffd93d;
+    --cus-season-grad: linear-gradient(135deg, #4facfe, #00f2fe);
+    --cus-season-bg:   linear-gradient(135deg, #e0f7ff 0%, #fff9e6 50%, #e1f5fe 100%);
+    --cus-season-glow: rgba(79, 172, 254, 0.15);
+}
+.cus-app.cus-autumn {
+    --cus-season-1:  #ff9a56; --cus-season-2: #ffd56b;
+    --cus-season-grad: linear-gradient(135deg, #ff6a00, #ffa500);
+    --cus-season-bg:   linear-gradient(135deg, #fff8f0 0%, #ffe8d6 30%, #fff5eb 70%, #fffaf5 100%);
+    --cus-season-glow: rgba(255, 154, 86, 0.15);
+}
+.cus-app.cus-winter {
+    --cus-season-1:  #4dd0e1; --cus-season-2: #81d4fa;
+    --cus-season-grad: linear-gradient(135deg, #4dd0e1, #81d4fa);
+    --cus-season-bg:   linear-gradient(135deg, #f0f9ff 0%, #e0f7fa 50%, #f5fbff 100%);
+    --cus-season-glow: rgba(77, 208, 225, 0.15);
+}
+
+/* ─── Reset (scoped) ─── */
+.cus-app, .cus-app *,
+.cus-modal-mount, .cus-modal-mount *,
+.cus-toast-mount, .cus-toast-mount *,
+.cus-loading-mount, .cus-loading-mount * {
+    margin: 0; padding: 0; box-sizing: border-box;
+}
+
+/* ─── App shell ─── */
+.cus-app {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--cus-text);
+    background: var(--cus-season-bg);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.6s ease;
+    padding-top: var(--cus-header-h);
+    padding-bottom: var(--cus-bottom-h);
+}
+
+.cus-app::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+        radial-gradient(ellipse at 20% 20%, var(--cus-season-glow) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, var(--cus-season-glow) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+    transition: all 0.6s ease;
+}
+
+/* ─── Header ─── */
+.cus-header {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: var(--cus-header-h);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--cus-border);
+    z-index: 100;
+}
+
+.cus-header-inner {
+    max-width: 1200px; margin: 0 auto;
+    height: 100%;
+    display: flex; align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+}
+
+.cus-header-title {
+    flex: 1;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cus-header-actions {
+    display: flex; gap: 0.25rem;
+}
+
+.cus-icon-btn {
+    width: 40px; height: 40px;
+    border: none; background: transparent;
+    border-radius: 10px;
+    color: var(--cus-text-2);
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s ease;
+}
+.cus-icon-btn:hover { background: var(--cus-surface-2); }
+.cus-icon-btn:active { transform: scale(0.96); }
+
+.cus-season-icon { font-size: 1.2rem; line-height: 1; }
+
+/* ─── Main view ─── */
+.cus-main {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1rem;
+    min-height: calc(100vh - var(--cus-header-h) - var(--cus-bottom-h));
+}
+
+/* ─── Bottom nav ─── */
+.cus-bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: var(--cus-bottom-h);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--cus-border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 100;
+}
+
+.cus-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-decoration: none;
+    color: var(--cus-text-3);
+    font-size: 0.65rem;
+    font-weight: 500;
+    transition: color 0.15s ease;
+}
+.cus-nav-item i { font-size: 1.1rem; }
+.cus-nav-item.cus-active {
+    color: var(--cus-season-1);
+}
+.cus-nav-item:active { transform: scale(0.95); }
+
+/* ─── Toast (top-right) ─── */
+.cus-toast-mount {
+    position: fixed; top: calc(var(--cus-header-h) + 0.5rem); right: 0.75rem;
+    z-index: 1000;
+    display: flex; flex-direction: column; gap: 0.5rem;
+    pointer-events: none;
+}
+
+.cus-toast {
+    background: var(--cus-surface);
+    border: 1px solid var(--cus-border);
+    border-left: 4px solid var(--cus-primary);
+    box-shadow: var(--cus-shadow-lg);
+    border-radius: var(--cus-radius-md);
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    max-width: 320px;
+    pointer-events: auto;
+    animation: cusToastIn 0.25s ease;
+}
+.cus-toast.cus-success { border-left-color: var(--cus-success); }
+.cus-toast.cus-error   { border-left-color: var(--cus-danger); }
+.cus-toast.cus-warning { border-left-color: var(--cus-warning); }
+
+@keyframes cusToastIn {
+    from { opacity: 0; transform: translateX(100%); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes cusToastOut {
+    to { opacity: 0; transform: translateX(100%); }
+}
+
+/* ─── Modal ─── */
+.cus-modal-mount {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+}
+.cus-modal-mount.cus-show { display: flex; }
+
+.cus-modal-content {
+    background: var(--cus-surface);
+    border-radius: var(--cus-radius-xl) var(--cus-radius-xl) 0 0;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: cusModalUp 0.25s ease;
+    padding: 1.25rem;
+}
+@keyframes cusModalUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+}
+
+@media (min-width: 768px) {
+    .cus-modal-mount { align-items: center; }
+    .cus-modal-content {
+        max-width: 600px;
+        border-radius: var(--cus-radius-lg);
+        max-height: 85vh;
+    }
+    @keyframes cusModalUp {
+        from { transform: scale(0.95); opacity: 0; }
+        to   { transform: scale(1); opacity: 1; }
+    }
+}
+
+/* ─── Loading overlay ─── */
+.cus-loading-mount {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+}
+.cus-loading-mount[hidden] { display: none !important; }
+
+.cus-loading-spinner {
+    width: 48px; height: 48px;
+    border: 3px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: cusSpin 0.9s linear infinite;
+}
+.cus-loading-text { color: white; font-weight: 600; }
+
+@keyframes cusSpin { to { transform: rotate(360deg); } }
+
+/* ─── Page-level skeleton (used by views during initial load) ─── */
+.cus-skeleton {
+    background: linear-gradient(90deg, var(--cus-surface-2) 25%, var(--cus-border) 50%, var(--cus-surface-2) 75%);
+    background-size: 200% 100%;
+    animation: cusSkeleton 1.4s ease-in-out infinite;
+    border-radius: var(--cus-radius-sm);
+}
+@keyframes cusSkeleton {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* ─── Utility classes (limited) ─── */
+.cus-flex { display: flex; }
+.cus-flex-col { display: flex; flex-direction: column; }
+.cus-flex-wrap { flex-wrap: wrap; }
+.cus-items-center { align-items: center; }
+.cus-justify-between { justify-content: space-between; }
+.cus-gap-1 { gap: 0.25rem; }
+.cus-gap-2 { gap: 0.5rem; }
+.cus-gap-3 { gap: 0.75rem; }
+.cus-gap-4 { gap: 1rem; }
+.cus-mt-1 { margin-top: 0.25rem; }
+.cus-mt-2 { margin-top: 0.5rem; }
+.cus-mt-3 { margin-top: 0.75rem; }
+.cus-mt-4 { margin-top: 1rem; }
+.cus-text-center { text-align: center; }
+.cus-text-end { text-align: right; }
+.cus-text-muted { color: var(--cus-text-3); }
+.cus-text-sm { font-size: 0.85rem; }
+.cus-text-lg { font-size: 1.05rem; }
+.cus-font-bold { font-weight: 700; }
+
+/* ─── Card ─── */
+.cus-card {
+    background: var(--cus-surface);
+    border: 1px solid var(--cus-border);
+    border-radius: var(--cus-radius-md);
+    padding: 1rem;
+    box-shadow: var(--cus-shadow-sm);
+}
+
+/* ─── Empty state ─── */
+.cus-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--cus-text-3);
+}
+.cus-empty-icon { font-size: 3rem; }
+.cus-empty-title { font-size: 1.1rem; font-weight: 700; color: var(--cus-text); }
+
+/* ─── View banner (Phase 3 component) ─── */
+.cus-view-banner {
+    background: linear-gradient(135deg, #1e293b, #334155);
+    color: white;
+    border-radius: var(--cus-radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    position: relative;
+    overflow: hidden;
+}
+.cus-view-banner::before {
+    content: '';
+    position: absolute; top: -50%; right: -20%;
+    width: 70%; height: 200%;
+    background: var(--cus-season-grad);
+    opacity: 0.15;
+    border-radius: 50%;
+    filter: blur(50px);
+}
+.cus-view-banner > * { position: relative; z-index: 1; }
+.cus-view-banner-title { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+.cus-view-banner-subtitle { font-size: 0.85rem; margin-top: 2px; }
+/* Chữ banner sáng trên nền tối — selector cụ thể + !important để THẮNG CSS
+   heading/paragraph của web template (Bootstrap/Frappe) khi nhúng trong Desk/web. */
+.cus-view-banner .cus-view-banner-title { color: #fff !important; }
+.cus-view-banner .cus-view-banner-subtitle { color: rgba(255,255,255,0.8) !important; }
+.cus-view-banner-badge {
+    background: rgba(255,255,255,0.15);
+    padding: 6px 12px;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* ─── Season picker (Phase 3 component) ─── */
+.cus-season-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+.cus-season-option {
+    background: var(--cus-surface-2);
+    border: 2px solid transparent;
+    border-radius: var(--cus-radius-md);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--cus-text);
+    transition: all 0.15s ease;
+}
+.cus-season-option:hover {
+    border-color: var(--cus-season-1);
+    background: var(--cus-surface);
+}
+.cus-season-emoji-lg { font-size: 2rem; }
+
+/* ─── Data table (Phase 3 component) ─── */
+.cus-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+.cus-table th, .cus-table td {
+    padding: 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--cus-border);
+}
+.cus-table th {
+    background: var(--cus-surface-2);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--cus-text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.cus-table-row-clickable { cursor: pointer; }
+.cus-table-row-clickable:hover { background: var(--cus-surface-2); }
+
+@media (max-width: 767px) {
+    .cus-table thead { display: none; }
+    .cus-table, .cus-table tbody, .cus-table tr, .cus-table td { display: block; width: 100%; }
+    .cus-table tr {
+        background: var(--cus-surface);
+        border: 1px solid var(--cus-border);
+        border-radius: var(--cus-radius-md);
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+    .cus-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border: none;
+        padding: 0.25rem 0;
+    }
+    .cus-table td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: var(--cus-text-2);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+    }
+}
+
+/* ─── Dashboard view ─── */
+.cus-dashboard-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+@media (min-width: 768px) {
+    .cus-dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+.cus-dash-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    text-decoration: none;
+    color: var(--cus-text);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cus-dash-card:hover { transform: translateY(-1px); box-shadow: var(--cus-shadow-md); }
+.cus-dash-icon { font-size: 2rem; flex-shrink: 0; }
+.cus-dash-info { flex: 1; }
+.cus-dash-label { font-size: 0.7rem; color: var(--cus-text-3); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+.cus-dash-value { font-size: 1.15rem; font-weight: 700; margin-top: 2px; color: var(--cus-text); }
+.cus-dash-sub   { font-size: 0.75rem; color: var(--cus-text-2); margin-top: 2px; }
+.cus-dash-chev  { color: var(--cus-text-3); }
+.cus-dash-debt .cus-dash-value { color: var(--cus-danger); }
+
+/* ─── Công nợ (self-view nâng cấp) ─── */
+.cus-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+.cus-kpi-card {
+    background: var(--cus-surface);
+    border: 1px solid var(--cus-border);
+    border-radius: var(--cus-radius-md);
+    padding: 1rem;
+}
+.cus-kpi-label { font-size: 0.7rem; color: var(--cus-text-3); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+.cus-kpi-value { font-size: 1.35rem; font-weight: 800; margin-top: 4px; color: var(--cus-text); }
+.cus-kpi-value.warning { color: var(--cus-warning); }
+.cus-kpi-value.danger { color: var(--cus-danger); }
+.cus-kpi-sub { font-size: 0.72rem; color: var(--cus-text-2); margin-top: 2px; }
+.cus-policy-card {
+    display: flex; gap: 0.75rem; align-items: flex-start;
+    border-radius: var(--cus-radius-md);
+    padding: 1rem; margin-top: 1rem;
+}
+.cus-policy-card.tet    { background: #fff1f2; border: 1px solid #fecdd3; }
+.cus-policy-card.normal { background: #ecfdf5; border: 1px solid #bbf7d0; }
+.cus-policy-icon { font-size: 1.6rem; line-height: 1; }
+.cus-policy-card h4 { font-weight: 800; color: var(--cus-text); margin-bottom: 2px; }
+.cus-policy-card p  { font-size: 0.8rem; color: var(--cus-text-2); }
+.cus-cn-clickable {
+    color: var(--cus-warning); font-weight: 800; cursor: pointer;
+    background: none; border: none; padding: 0; font-size: inherit;
+    text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px;
+}
+.cus-cn-clickable:hover { text-decoration-style: solid; }
+
+/* ─── Quản lý kênh (dashboard) ─── */
+.cus-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+@media (max-width: 767px) { .cus-grid-2 { grid-template-columns: 1fr; } }
+.cus-ql-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.cus-ql-filters select {
+    padding: 8px 10px; border-radius: 10px; border: 1px solid var(--cus-border);
+    background: var(--cus-surface); color: var(--cus-text); font-weight: 600; font-size: 0.85rem;
+}
+.cus-ql-filters .cus-dh-search { flex: 1; min-width: 160px; }
+.cus-ql-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+.cus-ql-nav a {
+    padding: 8px 14px; border-radius: 100px; text-decoration: none;
+    background: var(--cus-surface); border: 1px solid var(--cus-border);
+    color: var(--cus-text-2); font-weight: 600; font-size: 0.85rem;
+}
+.cus-ql-nav a.cus-active { background: var(--cus-season-grad); color: #fff; border-color: transparent; }
+.cus-risk-bar {
+    display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;
+    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+    border-radius: var(--cus-radius-md); padding: 0.75rem 1rem; margin-bottom: 0.75rem;
+    font-size: 0.85rem;
+}
+.cus-risk-bar strong { color: #b91c1c; }
+
+.cus-cta-block {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    background: var(--cus-season-grad);
+    color: white;
+    text-decoration: none;
+    padding: 1rem;
+    border-radius: var(--cus-radius-md);
+    font-weight: 700;
+    margin-top: 1rem;
+    box-shadow: var(--cus-shadow-md);
+}
+.cus-cta-block i:first-child { font-size: 1.2rem; }
+
+/* ─── Đặt hàng view ─── */
+.cus-dh-tabs { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+.cus-dh-tab {
+    flex: 1; padding: 0.75rem;
+    background: var(--cus-surface);
+    border: 1px solid var(--cus-border);
+    border-radius: var(--cus-radius-md);
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--cus-text);
+}
+.cus-dh-tab.cus-active {
+    background: var(--cus-season-grad);
+    color: white; border-color: transparent;
+}
+
+.cus-dh-search-wrap {
+    position: relative; margin-bottom: 1rem;
+}
+.cus-dh-search-wrap i {
+    position: absolute; top: 50%; left: 1rem; transform: translateY(-50%);
+    color: var(--cus-text-3);
+}
+.cus-dh-search {
+    width: 100%; padding: 0.75rem 1rem 0.75rem 2.75rem;
+    border: 1px solid var(--cus-border);
+    border-radius: var(--cus-radius-md);
+    background: var(--cus-surface);
+    font-size: 0.95rem;
+}
+
+.cus-dh-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    padding-bottom: 6rem;
+}
+@media (min-width: 768px) {
+    .cus-dh-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+}
+
+.cus-product-card {
+    background: var(--cus-surface);
+    border: 1px solid var(--cus-border);
+    border-radius: var(--cus-radius-md);
+    padding: 0.75rem;
+    display: flex; flex-direction: column;
+    gap: 0.5rem;
+    /* Grid item mặc định min-width:auto = min-content → 1 input/tên dài có thể
+       làm giãn cột 1fr và tràn ngang. Ép 0 để card LUÔN co theo cột. */
+    min-width: 0;
+}
+.cus-product-img {
+    aspect-ratio: 4/3;
+    background-size: cover;
+    background-position: center;
+    background-color: var(--cus-surface-2);
+    border-radius: var(--cus-radius-sm);
+}
+.cus-product-card h6 {
+    font-size: 0.85rem; font-weight: 600; line-height: 1.3;
+    overflow: hidden; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.cus-product-price {
+    font-size: 0.7rem; font-weight: 600;
+    color: var(--cus-season-1);
+    background: var(--cus-season-glow);
+    padding: 4px 8px; border-radius: 6px;
+    align-self: flex-start;
+}
+
+.cus-qty-control {
+    display: flex; align-items: center; gap: 4px;
+    margin-top: auto;
+}
+.cus-qty-btn {
+    width: 28px; height: 28px;
+    border: 1px solid var(--cus-border);
+    border-radius: 8px;
+    background: var(--cus-surface-2);
+    cursor: pointer; font-weight: 700;
+}
+.cus-qty-input {
+    flex: 1; min-width: 0;
+    height: 28px; text-align: center;
+    border: 1px solid var(--cus-border);
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.cus-dh-summary {
+    position: fixed;
+    bottom: calc(var(--cus-bottom-h) + 60px);
+    left: 0; right: 0;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--cus-border);
+    padding: 0.75rem 1rem;
+    text-align: center;
+    z-index: 50;
+    font-size: 0.875rem;
+}
+.cus-dh-cta {
+    position: fixed;
+    bottom: var(--cus-bottom-h); left: 0; right: 0;
+    background: var(--cus-season-grad);
+    color: white; border: none;
+    padding: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    z-index: 51;
+    display: flex; justify-content: center; align-items: center; gap: 0.5rem;
+}
+
+.cus-btn-primary {
+    background: var(--cus-season-grad);
+    color: white; border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: var(--cus-radius-md);
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+}
+
+.cus-textarea {
+    width: 100%;
+    border: 1px solid var(--cus-border);
+    border-radius: var(--cus-radius-sm);
+    padding: 0.75rem;
+    font-family: inherit;
+    font-size: 0.875rem;
+    background: var(--cus-surface);
+    resize: vertical;
+}
+.cus-textarea:focus {
+    outline: none;
+    border-color: var(--cus-season-1);
+    box-shadow: 0 0 0 3px var(--cus-season-glow);
+}
+
+/* ─── Đơn hàng view ─── */
+.cus-dh-list-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+.cus-dh-list-filters select { grid-column: 1 / -1; }
+.cus-dh-list-filters select, .cus-dh-list-filters input {
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--cus-border);
+    border-radius: var(--cus-radius-sm);
+    font-size: 0.875rem;
+    background: var(--cus-surface);
+}
+
+.cus-order-card {
+    display: block;
+    text-decoration: none;
+    color: var(--cus-text);
+    margin-bottom: 0.5rem;
+}
+
+.cus-badge {
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+.cus-badge-success { background: #d1fae5; color: #065f46; }
+.cus-badge-warning { background: #fef3c7; color: #92400e; }
+.cus-badge-danger  { background: #fee2e2; color: #991b1b; }
+.cus-badge-primary { background: #dbeafe; color: #1e40af; }
+.cus-badge-muted   { background: #e2e8f0; color: #475569; }
+
+.cus-btn-danger {
+    background: var(--cus-danger);
+    color: white; border: none;
+    padding: 0.75rem 1rem;
+    border-radius: var(--cus-radius-md);
+    font-weight: 700;
+    cursor: pointer;
+    flex: 1;
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+}
+
+/* ─── Detail list (key/value) ─── */
+.cus-detail-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.5rem 1rem;
+    margin: 0;
+    font-size: 0.875rem;
+}
+.cus-detail-list dt {
+    color: var(--cus-text-3);
+    font-weight: 600;
+}
+.cus-detail-list dd {
+    color: var(--cus-text);
+    margin: 0;
+    word-break: break-word;
+}
+
+.cus-link {
+    color: var(--cus-primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+.cus-link:hover { text-decoration: underline; }
+
+/* ─── Note blocks ─── */
+.cus-note-block {
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--cus-radius-sm);
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.cus-note-npp {
+    background: var(--cus-season-glow);
+    border-left: 3px solid var(--cus-season-1);
+}
+.cus-note-internal {
+    background: var(--cus-surface-2);
+    border-left: 3px solid var(--cus-text-3);
+    color: var(--cus-text-2);
+}
+
+/* ─── Công nợ view ─── */
+.cus-debt-hero { text-align: center; padding: 1.5rem 1rem; }
+.cus-debt-total {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--cus-danger);
+    letter-spacing: -0.02em;
+    margin-top: 0.25rem;
+}
+.cus-aging-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.cus-aging-bar {
+    height: 8px;
+    background: var(--cus-surface-2);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 4px;
+}
+.cus-aging-bar > div { height: 100%; transition: width 0.3s ease; }
+
+/* ─── Khuyến mãi view ─── */
+.cus-promo-card { margin-bottom: 0.5rem; border-left: 4px solid var(--cus-season-1); }
+.cus-promo-ending { border-left-color: var(--cus-warning); }
+
+/* ─── Thống kê view ─── */
+.cus-chart-wrap { position: relative; height: 240px; margin-top: 0.75rem; }
+@media (min-width: 768px) {
+    .cus-chart-wrap { height: 300px; }
+}
+
+/* ─── Bản đồ điểm bán (Leaflet) ─── */
+/* position+z-index:0 → tạo stacking context riêng để z-index nội bộ của Leaflet
+   (pane/control/popup ~400-700) KHÔNG đè lên header/bottom-nav (z-index 100). */
+.cus-map-wrap {
+    position: relative; z-index: 0;
+    height: 360px; width: 100%;
+    margin-top: 0.75rem;
+    border: 1px solid var(--cus-border);
+    border-radius: var(--cus-radius-md);
+    overflow: hidden;
+    background: var(--cus-surface-2);
+}
+@media (min-width: 768px) { .cus-map-wrap { height: 440px; } }
+.cus-map-wrap .leaflet-container { height: 100%; width: 100%; font: inherit; background: var(--cus-surface-2); }
+/* Leaflet sống trong .cus-app nên dính reset `.cus-app *` (box-sizing) và rule
+   `img{max-width:100%}` của web template ERPNext → tile bị co/khảm vỡ. Trả lại
+   mặc định Leaflet cần (tile không giới hạn max-width; control dùng content-box). */
+.cus-map-wrap .leaflet-container img { max-width: none !important; }
+.cus-map-wrap .leaflet-bar a,
+.cus-map-wrap .leaflet-control-zoom a { box-sizing: content-box; }
+.cus-map-legend { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; font-size: 0.78rem; color: var(--cus-text-2); margin-top: 0.5rem; }
+.cus-map-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--cus-border); vertical-align: -1px; margin-right: 4px; }
+
+/* ─── Segment control (tab con) — port .kt-segment của app ketoan ─── */
+.cus-seg { display: inline-flex; background: var(--cus-surface-2); border: 1px solid var(--cus-border);
+    border-radius: var(--cus-radius-md); padding: 3px; gap: 2px; flex-wrap: wrap; }
+.cus-seg button { padding: 6px 14px; font-size: .78rem; font-weight: 700; color: var(--cus-text-2);
+    background: transparent; border: none; border-radius: 8px; cursor: pointer; font-family: inherit; }
+.cus-seg button.cus-active { background: var(--cus-season-grad); color: #fff; }
+
+/* ─── Chip "việc cần làm" trong sổ công nợ ─── */
+.cus-todo { display: inline-flex; align-items: center; gap: 4px; font-size: .68rem; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px; margin: 1px 2px 1px 0; }
+.cus-todo.red { background: #fee2e2; color: #991b1b; }
+.cus-todo.yellow { background: #fef3c7; color: #92400e; }
+
+/* ─── Nút hành động nhỏ trong bảng ─── */
+.cus-icon-act { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--cus-border);
+    background: var(--cus-surface); cursor: pointer; font-size: .9rem; line-height: 1; }
+.cus-icon-act:hover { border-color: var(--cus-season-1); }
+
+/* ─── Bàn phím số riêng (nhập số lượng khi đặt hàng) ─── */
+/* z-index trên modal (9999) & loading (10000), dưới lightbox (10050). */
+.cus-numpad-mount {
+    position: fixed; inset: 0; z-index: 10040;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.cus-numpad {
+    width: 100%; max-width: 420px;
+    background: var(--cus-surface);
+    border-radius: var(--cus-radius-xl) var(--cus-radius-xl) 0 0;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    box-shadow: var(--cus-shadow-lg);
+    animation: cusModalUp 0.2s ease;
+}
+@media (min-width: 768px) {
+    .cus-numpad-mount { align-items: center; }
+    .cus-numpad { border-radius: var(--cus-radius-lg); }
+}
+.cus-numpad-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.cus-numpad-title { font-weight: 700; font-size: 0.95rem; line-height: 1.3; }
+.cus-numpad-sub { font-size: 0.78rem; color: var(--cus-text-3); margin-top: 2px; }
+.cus-numpad-display {
+    text-align: right; font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em;
+    padding: 6px 12px; margin: 8px 0;
+    background: var(--cus-surface-2); border-radius: var(--cus-radius-md);
+}
+.cus-numpad-display small { font-size: 0.8rem; font-weight: 600; color: var(--cus-text-3); }
+.cus-numpad-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.cus-numpad-quick button {
+    padding: 9px 0; border: 1px solid var(--cus-border); border-radius: 10px;
+    background: var(--cus-surface-2); color: var(--cus-text);
+    font-weight: 700; font-size: 0.85rem; cursor: pointer; font-family: inherit;
+}
+.cus-numpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cus-numpad-grid button {
+    height: 54px; border: 1px solid var(--cus-border); border-radius: 12px;
+    background: var(--cus-surface); color: var(--cus-text);
+    font-size: 1.35rem; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.cus-numpad-grid button:active, .cus-numpad-quick button:active { transform: scale(0.96); background: var(--cus-surface-2); }
+.cus-numpad-grid .cus-numpad-fn { background: var(--cus-surface-2); font-size: 1.1rem; color: var(--cus-text-2); }
+.cus-numpad-done {
+    width: 100%; margin-top: 10px; padding: 14px; border: none;
+    border-radius: var(--cus-radius-md); background: var(--cus-season-grad);
+    color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; font-family: inherit;
+}
+
+/* ─── Lightbox xem ảnh to ─── */
+img.cus-zoomable { cursor: zoom-in; }
+.cus-lightbox {
+    position: fixed; inset: 0; z-index: 10050;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.9);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    padding: 1rem;
+}
+.cus-lightbox.cus-show { display: flex; }
+.cus-lightbox img {
+    max-width: 96vw; max-height: 90vh; object-fit: contain;
+    border-radius: 8px; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+}
+.cus-lightbox-close {
+    position: fixed; top: 12px; right: 16px; z-index: 10051;
+    width: 44px; height: 44px; border: none; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18); color: #fff; font-size: 1.2rem;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.cus-lightbox-close:hover { background: rgba(255, 255, 255, 0.3); }
+.cus-lightbox-cap {
+    position: fixed; bottom: 16px; left: 0; right: 0; text-align: center;
+    color: #fff; font-size: 0.9rem; padding: 0 1rem;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* ─── Công nợ chi tiết view ─── */
+.cus-cn-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem; }
+@media (max-width: 820px) { .cus-cn-summary { grid-template-columns: 1fr; } }
+.cus-cn-card { background: var(--cus-surface); border: 1px solid var(--cus-border); border-top: 3px solid var(--cus-border); border-radius: var(--cus-radius, 16px); padding: 1.1rem 1.25rem; box-shadow: var(--cus-shadow-sm, 0 1px 2px rgba(0,0,0,.04)); }
+.cus-cn-card.balance { border-top-color: var(--cus-primary, #3b82f6); }
+.cus-cn-card.due { border-top-color: var(--cus-success); cursor: pointer; }
+.cus-cn-card.overdue { border-top-color: var(--cus-warning); cursor: pointer; }
+.cus-cn-card.due:hover, .cus-cn-card.overdue:hover { box-shadow: var(--cus-shadow-md, 0 4px 12px rgba(0,0,0,.06)); transform: translateY(-2px); transition: all .2s; }
+.cus-cn-card-label { font-size: .72rem; font-weight: 700; color: var(--cus-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.cus-cn-card-value { font-size: 1.5rem; font-weight: 800; margin-top: .35rem; color: var(--cus-text); }
+.cus-cn-card-sub { font-size: .78rem; color: var(--cus-text-muted); margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--cus-border); }
+
+.cus-cn-tet-card { background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 50%, #fffbeb 100%); border: 2px solid #fecaca; border-radius: var(--cus-radius, 16px); padding: 1.25rem; cursor: pointer; }
+.cus-cn-tet-card:hover { box-shadow: 0 8px 24px rgba(220,38,38,.15); transform: translateY(-2px); transition: all .2s; }
+.cus-cn-tet-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+@media (max-width: 640px) { .cus-cn-tet-stats { grid-template-columns: 1fr; } }
+.cus-cn-tet-stats > div { background: rgba(255,255,255,.7); border: 1px solid rgba(220,38,38,.1); border-radius: 12px; padding: .8rem; text-align: center; }
+.cus-cn-tet-stats > div.hl { background: linear-gradient(135deg, #dc2626, #b91c1c); border: none; }
+.cus-cn-tet-l { font-size: .68rem; font-weight: 700; color: #991b1b; text-transform: uppercase; letter-spacing: .03em; }
+.cus-cn-tet-stats > div.hl .cus-cn-tet-l { color: rgba(255,255,255,.85); }
+.cus-cn-tet-v { font-size: 1.1rem; font-weight: 800; color: #7f1d1d; margin-top: .25rem; }
+.cus-cn-tet-stats > div.hl .cus-cn-tet-v { color: #fff; }
+
+.cus-cn-sched { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 640px) { .cus-cn-sched { grid-template-columns: 1fr; } }
+.cus-cn-sch-card { border-radius: 14px; padding: 1.1rem; cursor: pointer; }
+.cus-cn-sch-card:hover { box-shadow: var(--cus-shadow-md, 0 4px 12px rgba(0,0,0,.06)); transform: translateY(-2px); transition: all .2s; }
+.cus-cn-sch-card.day5 { background: linear-gradient(135deg, #fef3c7, #fde68a); color: #92400e; }
+.cus-cn-sch-card.day20 { background: linear-gradient(135deg, #dbeafe, #bfdbfe); color: #1e40af; }
+.cus-cn-sch-day { width: 44px; height: 44px; background: #fff; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; }
+.cus-cn-sch-card.day5 .cus-cn-sch-day { color: #d97706; }
+.cus-cn-sch-card.day20 .cus-cn-sch-day { color: #1d4ed8; }
+.cus-cn-sch-date { font-size: .85rem; font-weight: 700; }
+.cus-cn-sch-amt { font-size: 1.4rem; font-weight: 800; }
+
+.cus-cn-flabel { display: block; font-size: .68rem; font-weight: 700; color: var(--cus-text-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .3rem; }
+.cus-cn-input { padding: .55rem .8rem; border: 1.5px solid var(--cus-border); border-radius: 10px; background: var(--cus-surface); color: var(--cus-text); font-weight: 600; font-size: .85rem; }
+.cus-cn-btn { padding: .6rem 1rem; border: 1px solid var(--cus-border); border-radius: 10px; background: var(--cus-surface-2); color: var(--cus-text); font-weight: 700; font-size: .82rem; cursor: pointer; }
+.cus-cn-btn:hover { background: var(--cus-border); }
+.cus-cn-invrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--cus-surface-2); border: 1px solid var(--cus-border); border-radius: 12px; padding: .8rem 1rem; margin-bottom: .6rem; cursor: pointer; }
+.cus-cn-invrow:hover { border-color: var(--cus-primary, #3b82f6); }
+
+/* ─── Account / logout menu (top header) ─── */
+.cus-acct-menu { position: fixed; top: calc(var(--cus-header-h) + 6px); right: 8px; z-index: 1200;
+    background: var(--cus-surface); border: 1px solid var(--cus-border); border-radius: 14px;
+    box-shadow: var(--cus-shadow-lg); padding: 12px 14px; min-width: 190px; }
+.cus-acct-menu[hidden] { display: none; }
+.cus-acct-name { font-weight: 700; font-size: .92rem; }
+.cus-acct-sub { font-size: .78rem; color: var(--cus-text-3); margin-top: 2px; }
+.cus-acct-logout { margin-top: 12px; width: 100%; padding: 8px 10px; border: 1px solid var(--cus-border);
+    border-radius: 10px; background: var(--cus-surface-2); color: var(--cus-danger); font-weight: 700; cursor: pointer; }
+.cus-acct-logout:hover { background: var(--cus-danger); color: #fff; }
+
+/* ─── Phân trang bảng dài — components/data-table.js → paged() ─── */
+.cus-paged { scroll-margin-top: calc(var(--cus-header-h) + 8px); }
+.cus-pager { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 0 2px; }
+.cus-pager-btn { padding: 6px 14px; border: 1px solid var(--cus-border); border-radius: 999px; background: var(--cus-surface);
+    color: var(--cus-text); font-weight: 700; font-size: .85rem; cursor: pointer; font-family: inherit; }
+.cus-pager-btn:disabled { opacity: .35; cursor: default; }
+.cus-pager-info { font-size: .82rem; font-weight: 600; color: var(--cus-text-2); }
+
+/* ─── Khuyến mại → NV phụ trách: lọc, chọn nhiều, thanh thao tác hàng loạt ─── */
+.cus-km-search { padding-left: .9rem; font-size: 16px; }   /* 16px: iOS không tự phóng to khi gõ */
+/* select rộng theo option DÀI NHẤT (tên NV) → chặn tràn ngang; mobile: 2 select/hàng, ô tìm cả hàng */
+.cus-km-filters select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+@media (min-width: 768px) { .cus-km-filters select { max-width: 280px; } }
+@media (max-width: 767px) {
+    .cus-km-filters select { flex: 1 1 140px; }
+    .cus-km-filters .cus-dh-search { flex-basis: 100%; }
+}
+.cus-km-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
+    margin-top: .5rem; font-size: .82rem; color: var(--cus-text-2); }
+.cus-km-result label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; }
+.cus-km-chk { width: 18px; height: 18px; accent-color: var(--cus-season-1); cursor: pointer; vertical-align: middle; flex: none; }
+.cus-table .cus-km-chkcell { cursor: pointer; }
+.cus-table tr.cus-km-sel > td { background: var(--cus-season-glow); }
+@media (min-width: 768px) { .cus-table .cus-km-chkcell { width: 40px; text-align: center; } }
+.cus-km-tab .cus-table .cus-badge, .cus-km-hist .cus-table .cus-badge { white-space: nowrap; }
+@media (max-width: 767px) {
+    /* thẻ mobile: nhãn trái giữ nguyên, MỌI phần nội dung dồn phải thành 1 cụm
+       (tên + "(đã nghỉ)", badge + ghi chú, ✅ + số lượt) thay vì bị space-between rải ra */
+    .cus-km-tab .cus-table td, .cus-km-hist .cus-table td { column-gap: .35rem; text-align: right; overflow-wrap: anywhere; }
+    .cus-km-tab .cus-table td::before, .cus-km-hist .cus-table td::before { flex: none; margin-right: auto; padding-right: .75rem; text-align: left; }
+    /* chế độ thẻ: ô "Chọn" là cả 1 dòng bấm được, checkbox bên phải */
+    .cus-table td.cus-km-chkcell { padding: .35rem 0; border-bottom: 1px dashed var(--cus-border); margin-bottom: .25rem; }
+    .cus-table tr.cus-km-sel { background: var(--cus-season-glow); border-color: var(--cus-season-1); }
+    .cus-table tr.cus-km-sel > td { background: transparent; }
+}
+.cus-km-tab .cus-card { scroll-margin-top: calc(var(--cus-header-h) + 8px); }   /* scrollIntoView không chui dưới header cố định */
+.cus-km-callout { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%;
+    margin-bottom: .5rem; padding: .85rem 1rem; border: 1px solid var(--cus-season-1); border-radius: var(--cus-radius-md);
+    background: var(--cus-season-glow); color: var(--cus-text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.cus-km-callout strong { font-size: 1.1rem; color: var(--cus-season-1); }
+.cus-km-callout:hover { box-shadow: var(--cus-shadow-md); }
+.cus-km-opts { max-height: 260px; overflow-y: auto; border: 1px solid var(--cus-border); border-radius: var(--cus-radius-sm); }
+.cus-km-opt { display: flex; align-items: center; gap: .6rem; padding: .6rem .75rem; border-bottom: 1px solid var(--cus-border);
+    cursor: pointer; font-size: .9rem; }
+.cus-km-opt:last-child { border-bottom: none; }
+.cus-km-opt[hidden] { display: none; }
+.cus-km-opt:has(input:checked) { background: var(--cus-season-glow); font-weight: 700; }
+.cus-km-opt input { width: 18px; height: 18px; accent-color: var(--cus-season-1); flex: none; }
+.cus-km-opt small { margin-left: auto; color: var(--cus-text-3); font-weight: 600; white-space: nowrap; }
+.cus-km-hist .cus-btn-primary:disabled { opacity: .5; cursor: default; }
+
+/* Thanh thao tác hàng loạt — cố định đáy, NGAY TRÊN bottom nav; nằm trong view (rời view là mất) */
+.cus-bulkbar { position: fixed; left: 0; right: 0; bottom: var(--cus-bottom-h); z-index: 55;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem;
+    padding: .6rem .75rem; background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--cus-border); box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08); }
+.cus-bulkbar[hidden] { display: none; }
+.cus-bulkbar-count { font-size: .875rem; font-weight: 600; margin-right: .25rem; }
+.cus-bulkbar-count strong { color: var(--cus-season-1); font-size: 1rem; }
+.cus-bulkbar button { width: auto; flex: none; padding: .55rem .9rem; font-size: .82rem; white-space: nowrap; }
+.cus-bulkbar button:disabled { opacity: .55; cursor: progress; }
+@media (max-width: 767px) {
+    /* 2 hàng: "Đã chọn N" + Bỏ chọn │ các thao tác — không chồng 3 hàng che danh sách */
+    .cus-bulkbar { padding: .5rem .5rem; gap: .4rem; }
+    .cus-bulkbar-count { flex: 1 1 55%; text-align: left; margin: 0; padding-left: .25rem; }
+    .cus-bulkbar button { order: 2; flex: 1 1 auto; min-height: 44px; padding: .5rem .6rem; }
+    .cus-bulkbar button[data-bulk="clear"] { order: 1; flex: 0 1 auto; }
+}
+
+/* ─── Trả thưởng điểm bán 2 lần (salep doc/09) — components/payout.js ─── */
+/* Mục "💰 Trả thưởng" của 1 lượt: 2 dòng Lần 1 / Lần 2 (✓ ngày · người ghi · ảnh, hoặc "Chưa trả") */
+.cus-pay { border: 1px solid var(--cus-border); border-radius: var(--cus-radius-md); padding: .85rem; background: var(--cus-surface); }
+.cus-pay-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .25rem; }
+.cus-pay-round { margin-top: .6rem; padding: .65rem .75rem; border-radius: var(--cus-radius-sm);
+    background: var(--cus-surface-2); border-left: 4px solid var(--cus-border); }
+.cus-pay-round.cus-pay-done { background: rgba(16, 185, 129, 0.07); border-left-color: var(--cus-success); }
+.cus-pay-rhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .5rem; }
+.cus-pay-ok { color: var(--cus-success); font-weight: 700; white-space: nowrap; }
+.cus-pay-cell { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: .1rem .35rem; }
+.cus-pay-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; margin-top: .5rem; }
+.cus-pay-thumbs img { display: block; width: 100%; height: 72px; object-fit: cover; border-radius: 8px;
+    border: 1px solid var(--cus-border); background: var(--cus-surface); cursor: zoom-in; }
+.cus-pay-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: .6rem; }
+.cus-pay-acts button { width: auto; flex: 1 1 auto; min-height: 40px; padding: .5rem .8rem; font-size: .82rem; white-space: nowrap; }
+.cus-pay-acts .cus-pay-del { flex: 0 1 auto; color: var(--cus-danger); }
+.cus-pay-acts button:disabled, .cus-pay-form button:disabled { opacity: .55; cursor: progress; }
+
+/* Form ghi/sửa: ngày trả, lưới ảnh chọn từ thư viện (xem trước + ✕ bỏ từng ảnh), tiến trình upload */
+.cus-pay-input { width: 100%; min-height: 44px; font-size: 16px; }   /* 16px: iOS không tự phóng to khi gõ */
+.cus-pay-form .cus-textarea { font-size: 16px; }
+.cus-pay-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.cus-pay-prev { position: relative; height: 88px; border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--cus-border); background: var(--cus-surface-2); }
+.cus-pay-prev img { display: block; width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+.cus-pay-rm { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border: none; border-radius: 50%;
+    background: rgba(15, 23, 42, 0.72); color: #fff; font-size: .8rem; font-weight: 700; line-height: 28px;
+    text-align: center; cursor: pointer; }
+.cus-pay-rm:disabled { opacity: .4; cursor: default; }
+.cus-pay-new { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 6px;
+    background: var(--cus-season-1); color: #fff; font-size: .65rem; font-weight: 700; }
+.cus-pay-addimg { height: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: 2px dashed var(--cus-border); border-radius: 10px; background: var(--cus-surface); color: var(--cus-text-2);
+    font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.cus-pay-addimg span:first-child { font-size: 1.5rem; }
+.cus-pay-addimg:hover { border-color: var(--cus-season-1); color: var(--cus-season-1); }
+.cus-pay-addimg:disabled { opacity: .5; cursor: default; }
+.cus-pay-upbar { margin-top: .75rem; }
+
+/* Tiến độ: thanh % (Lần 1 / Lần 2), bảng theo chương trình */
+.cus-pay-bar { height: 6px; margin-top: 4px; border-radius: 4px; overflow: hidden; background: var(--cus-surface-2); }
+.cus-pay-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--cus-season-grad); transition: width .2s ease; }
+.cus-pay-bar.cus-pay-full > i { background: var(--cus-success); }
+.cus-kpi-card .cus-pay-bar { background: var(--cus-border); }
+.cus-pay-pc { min-width: 120px; }
+.cus-table tr.cus-pay-total > td { font-weight: 700; background: var(--cus-surface-2); }
+.cus-table tr.cus-pay-total .cus-pay-bar { background: var(--cus-border); }   /* nền dòng Tổng = surface-2 → rãnh thanh phải đậm hơn */
+.cus-table tr.cus-pay-progrow.cus-active > td { background: var(--cus-season-glow); }
+.cus-pay-progtable .cus-badge { white-space: nowrap; }
+@media (max-width: 767px) {
+    .cus-table tr.cus-pay-total { background: var(--cus-surface-2); }
+    .cus-table tr.cus-pay-progrow.cus-active { background: var(--cus-season-glow); border-color: var(--cus-season-1); }
+    .cus-table tr.cus-pay-total > td, .cus-table tr.cus-pay-progrow.cus-active > td { background: transparent; }
+    .cus-pay-progtable td > div, .cus-pay-pc { text-align: right; }
+    .cus-pay-progtable td::before { flex: none; margin-right: auto; padding-right: .75rem; }   /* nhãn trái không bị bóp xuống 2 dòng */
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   CUS PORTAL — bổ sung riêng (ngoài phần port từ npp)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Utility */
+.cus-w-full { width: 100%; }
+.cus-select { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--cus-border);
+    background: var(--cus-surface); font-weight: 600; color: var(--cus-text); }
+.cus-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cus-btn-grid .cus-cn-btn, .cus-btn-grid a.cus-cn-btn { display: flex; align-items: center; justify-content: center;
+    gap: 6px; text-decoration: none; text-align: center; }
+.cus-btn-primary:disabled, .cus-cn-btn:disabled { opacity: .5; cursor: default; }
+.cus-form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 480px) { .cus-form-2 { grid-template-columns: 1fr; } }
+.cus-check { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: .9rem; cursor: pointer; }
+.cus-check input { width: 18px; height: 18px; }
+.cus-callout { background: var(--cus-surface-2); border: 1px solid var(--cus-border);
+    border-left: 4px solid var(--cus-warning); border-radius: 10px; padding: 10px 12px;
+    font-size: .85rem; line-height: 1.5; color: var(--cus-text); }
+/* iOS phóng to trang khi focus ô nhập < 16px */
+.cus-modal-content input.cus-cn-input, .cus-modal-content select.cus-cn-input,
+.cus-ql-filters input, .cus-ql-filters select { font-size: 16px; }
+
+/* Thanh "đang xem thay khách" (quản trị) */
+.cus-actas-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+    background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 10px;
+    padding: 8px 12px; margin-bottom: 12px; font-size: .85rem; }
+.cus-actas-bar a { color: #92400e; font-weight: 700; text-decoration: none; white-space: nowrap; }
+
+/* Đặt hàng: tab nhóm hàng cuộn ngang (số nhóm tuỳ bảng giá) + chọn ĐVT */
+.cus-dh-tabs-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+.cus-dh-tabs-scroll::-webkit-scrollbar { display: none; }
+.cus-dh-tabs-scroll .cus-dh-tab { flex: 0 0 auto; padding: .6rem .9rem; white-space: nowrap; font-size: .85rem; }
+.cus-uom-select { width: 100%; height: 30px; padding: 0 6px; border: 1px solid var(--cus-border); border-radius: 8px;
+    background: var(--cus-surface); color: var(--cus-text); font-size: 16px; font-weight: 600; }
+.cus-order-msg { white-space: pre-wrap; font-family: ui-monospace, monospace; background: var(--cus-surface-2);
+    border: 1px solid var(--cus-border); padding: 12px; border-radius: 10px; max-height: 280px; overflow: auto;
+    font-size: .82rem; line-height: 1.5; margin: 0; }
+
+/* KPI card là link */
+a.cus-kpi-link { display: block; text-decoration: none; color: inherit; }
+a.cus-kpi-link:hover { border-color: var(--cus-season-1); }
+
+/* Tài khoản khách */
+.cus-acc-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: .5rem; }
+.cus-acc-row.cus-acc-off { opacity: .7; }
+.cus-acc-main { min-width: 0; flex: 1 1 220px; }
+.cus-acc-main .cus-badge { margin-left: 4px; }
+.cus-acc-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.cus-acc-acts .cus-cn-btn { padding: .45rem .7rem; font-size: .8rem; }
+.cus-qr-box { display: flex; justify-content: center; margin: 12px auto; padding: 10px; background: #fff;
+    border: 1px solid var(--cus-border); border-radius: 14px; width: max-content; max-width: 100%; }
+.cus-pick-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.cus-pick-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+    text-align: left; padding: 10px 12px; border: 1px solid var(--cus-border); border-radius: 10px;
+    background: var(--cus-surface); color: var(--cus-text); cursor: pointer; }
+.cus-pick-row:hover { border-color: var(--cus-season-1); }
+.cus-pick-row > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.cus-pick-meta { display: flex; gap: 4px; flex-shrink: 0; }

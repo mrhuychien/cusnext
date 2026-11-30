@@ -1,0 +1,115 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Cus Portal{% endblock %}
+
+{% block head_include %}
+{% set cus_v = (frappe.utils.now() | replace(" ", "T") | replace(":", "-")) %}
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/assets/cusnext/cus/shell.css?v={{ cus_v }}">
+
+<!-- Import map: version-bust MỌI shared module (lib/ + components/). ES static `import`
+     KHÔNG kế thừa ?v= của module cha → thiếu remap thì trình duyệt chạy bản cache cũ
+     (Frappe cache /assets 'immutable' 1 năm). PHẢI đặt trước mọi <script type="module">.
+     Thêm shared module mới → THÊM vào đây. View tự cache-bust qua assetVersion (shell.js). -->
+<script type="importmap">
+{
+  "imports": {
+    "/assets/cusnext/cus/lib/api.js": "/assets/cusnext/cus/lib/api.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/lib/dom.js": "/assets/cusnext/cus/lib/dom.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/lib/format.js": "/assets/cusnext/cus/lib/format.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/lib/router.js": "/assets/cusnext/cus/lib/router.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/lib/store.js": "/assets/cusnext/cus/lib/store.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/account-ui.js": "/assets/cusnext/cus/components/account-ui.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/banner.js": "/assets/cusnext/cus/components/banner.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/bottom-nav.js": "/assets/cusnext/cus/components/bottom-nav.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/chart.js": "/assets/cusnext/cus/components/chart.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/empty-state.js": "/assets/cusnext/cus/components/empty-state.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/loading.js": "/assets/cusnext/cus/components/loading.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/modal.js": "/assets/cusnext/cus/components/modal.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/numpad.js": "/assets/cusnext/cus/components/numpad.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/order-ui.js": "/assets/cusnext/cus/components/order-ui.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/ql-nav.js": "/assets/cusnext/cus/components/ql-nav.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/qr.js": "/assets/cusnext/cus/components/qr.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/season-picker.js": "/assets/cusnext/cus/components/season-picker.js?v={{ cus_v }}",
+    "/assets/cusnext/cus/components/toast.js": "/assets/cusnext/cus/components/toast.js?v={{ cus_v }}"
+  }
+}
+</script>
+
+<script>
+    // Ngữ cảnh server-side cho SPA (không cần gọi API để biết mình là ai).
+    window.CUS_CONTEXT = {
+        user: {{ user|tojson }},
+        userFullName: {{ user_full_name|tojson }},
+        customer: {{ customer|tojson }},
+        customerName: {{ customer_name|tojson }},
+        channel: {{ channel|tojson }},
+        isManager: {{ (is_manager or 0)|tojson }},
+        zaloPhone: {{ zalo_phone|tojson }},
+        baseUrl: "{{ frappe.utils.get_url() }}",
+        csrfToken: "{{ frappe.session.csrf_token if frappe.session.csrf_token else '' }}",
+        shellBuild: {{ shell_build|tojson }},
+        // Đổi mỗi lần tải trang → cache-bust cho view module lazy-load.
+        assetVersion: {{ cus_v | tojson }}
+    };
+</script>
+{% endblock %}
+
+{% block page_content %}
+<div id="cus-app" class="cus-app cus-spring">
+    <header class="cus-header" id="cus-header">
+        <div class="cus-header-inner">
+            <button class="cus-icon-btn" id="cus-btn-back" type="button" aria-label="Quay lại" hidden>
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h1 class="cus-header-title" id="cus-header-title">Cus Portal</h1>
+            <div class="cus-header-actions">
+                <button class="cus-icon-btn" id="cus-btn-refresh" type="button" aria-label="Làm mới">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <button class="cus-icon-btn" id="cus-btn-season" type="button" aria-label="Đổi giao diện">
+                    <span class="cus-season-icon">🌸</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- View container — router thay nội dung -->
+    <main class="cus-main" id="cus-view"></main>
+
+    <!-- Bottom navigation — shell.js dựng theo vai trò (khách / quản trị) -->
+    <nav class="cus-bottom-nav" id="cus-bottom-nav"></nav>
+
+    <div id="cus-toast-mount" class="cus-toast-mount"></div>
+    <div id="cus-modal-mount" class="cus-modal-mount"></div>
+    <div id="cus-loading-mount" class="cus-loading-mount" hidden>
+        <div class="cus-loading-spinner"></div>
+        <div class="cus-loading-text">Đang xử lý...</div>
+    </div>
+</div>
+
+<script type="module" src="/assets/cusnext/cus/shell.js?v={{ cus_v }}"></script>
+<script>
+    // Bắt tay phiên bản shell: shell.js đang chạy phải khớp bản server mong đợi. Lệch =
+    // CDN/proxy đang trả shell cũ → báo đỏ thay vì hỏng ngầm (frappe-portal-spa, Luật vàng #2).
+    window.addEventListener('load', function () {
+        setTimeout(function () {
+            var want = (window.CUS_CONTEXT || {}).shellBuild, got = (window.CUS || {}).build;
+            if (!want || got === want) return;
+            var b = document.createElement('div');
+            b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b91c1c;color:#fff;' +
+                'padding:8px 12px;font:600 13px/1.4 sans-serif;text-align:center;';
+            b.textContent = 'Trang đang chạy bản cũ do cache (' + (got || 'không rõ') + ' ≠ ' + want +
+                '). Hãy tải lại; nếu vẫn thấy thông báo này, báo quản trị xoá cache CDN.';
+            document.body.appendChild(b);
+        }, 3000);
+    });
+</script>
+{% endblock %}
