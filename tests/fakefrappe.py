@@ -151,6 +151,12 @@ def install(app_parent: str) -> State:
         return [r.get(pluck or "name") for r in rows]
 
     f.get_all = get_all
+    f.parse_json = lambda v: __import__("json").loads(v) if isinstance(v, str) else v
+
+    def delete_doc(dt, name, ignore_permissions=False, **_k):
+        s.docs[dt].pop(name)
+
+    f.delete_doc = delete_doc
 
     db = types.SimpleNamespace()
 
@@ -174,6 +180,7 @@ def install(app_parent: str) -> State:
         s.docs[dt][name].update(field if isinstance(field, dict) else {field: value})
 
     db.exists, db.get_value, db.set_value = exists, get_value, set_value
+    db.table_exists = lambda dt: dt in s.docs
     db.get_default = lambda k: None
     f.db = db
 
