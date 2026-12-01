@@ -15,7 +15,6 @@ import { actAs, actAsBar, withC } from '../components/ql-nav.js';
 import { ITEM_GROUPS, ALL_CODES, ZALO_PHONE, cleanItemName } from './_config.js';
 
 const MAX_QTY = 999;
-const FALLBACK_IMG = '/assets/frappe/images/fallback-thumbnail.gif';
 
 // Trạng thái giỏ — sống qua các lần đổi route (rời trang rồi quay lại vẫn còn giỏ).
 const QTY = {};          // item_code → số thùng
@@ -26,7 +25,8 @@ let editingOrder = null; // tên đơn nháp đang sửa (null = tạo đơn m�
 let editNote = '';       // ghi chú nạp sẵn khi sửa
 let customer = '';       // khách đang đặt hộ (quản trị), '' = chính mình
 
-// URL an toàn để đặt trong url('…') của thuộc tính style.
+// URL an toàn để đặt trong url('…') của thuộc tính style. Sản phẩm chưa có ảnh → để nền xám của
+// .cus-product-img (file fallback-thumbnail.gif mà npp trỏ tới không còn trong Frappe v16 → 404).
 const cssUrl = (u) => encodeURI(String(u)).replace(/['"()\\]/g, (ch) => '%' + ch.charCodeAt(0).toString(16));
 const clearCart = () => { Object.keys(QTY).forEach((k) => delete QTY[k]); };
 const args = (extra = {}) => api.clean({ customer, ...extra });
@@ -56,7 +56,8 @@ export async function render({ container, query }) {
 
     container.innerHTML = '<div class="cus-skeleton" style="height:320px;"></div>';
     try {
-        const catalog = await api.cached.catalog(customer, ALL_CODES);
+        // Luôn tải mới (1 request): cài đặt ẩn / hiện và giá có hiệu lực ngay khi mở form.
+        const catalog = await api.m('catalog.items', args({ codes: JSON.stringify(ALL_CODES) }));
         ITEMS = Object.fromEntries(catalog.items.map((it) => [it.item_code, it]));
     } catch (err) {
         container.innerHTML = emptyState({ icon: '⚠️', title: 'Không tải được danh mục', message: err.message });
@@ -178,7 +179,7 @@ function renderGrid() {
         const it = ITEMS[code];
         return html`
             <div class="cus-product-card" data-code="${escapeHtml(code)}">
-                <div class="cus-product-img" style="background-image:url('${cssUrl(it.image || FALLBACK_IMG)}');"></div>
+                <div class="cus-product-img" ${it.image ? `style="background-image:url('${cssUrl(it.image)}');"` : ''}></div>
                 <h6>${escapeHtml(cleanItemName(it.item_name))}</h6>
                 <div class="cus-product-price">${escapeHtml(priceLabel(it))}</div>
                 <div class="cus-qty-control">

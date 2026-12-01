@@ -16,7 +16,7 @@ from frappe import _
 from frappe.utils import cint, flt, getdate, today
 
 from . import visibility
-from ._utils import default_company, price_list_of, require_customer, si_fields
+from ._utils import default_company, price_list_of, require_customer, si_fields, system_context
 
 NOTE_FIELD = "custom_cus_note"
 MAX_QTY = 9999
@@ -113,7 +113,10 @@ def create_order(items, note: str | None = None, customer: str | None = None) ->
     si.due_date = _due_date(customer, company)
     _set_note(si, note)
     _apply_items(si, items)
-    si.insert(ignore_permissions=True)
+    with system_context() as user:          # xem _utils.system_context: vì sao ignore_permissions chưa đủ
+        si.insert(ignore_permissions=True)
+        # Người ĐẶT vẫn là user thật (không để "Administrator" đứng tên đơn của khách).
+        si.db_set({"owner": user, "modified_by": user}, update_modified=False)
     return {"name": si.name, "grand_total": flt(si.grand_total)}
 
 
@@ -136,7 +139,9 @@ def update_order(invoice: str, items, note: str | None = None, customer: str | N
         frappe.throw(_("Đơn đã chốt hoặc đã huỷ — không sửa được."))
     _apply_items(si, items)
     _set_note(si, note)
-    si.save(ignore_permissions=True)
+    with system_context() as user:
+        si.save(ignore_permissions=True)
+        si.db_set("modified_by", user, update_modified=False)
     return {"name": si.name, "grand_total": flt(si.grand_total)}
 
 
@@ -147,7 +152,8 @@ def delete_order(invoice: str, customer: str | None = None) -> dict:
     si = _own_invoice(invoice, customer)
     if si.docstatus != 0:
         frappe.throw(_("Đơn đã chốt hoặc đã huỷ — không xoá được."))
-    frappe.delete_doc("Sales Invoice", si.name, ignore_permissions=True)
+    with system_context():
+        frappe.delete_doc("Sales Invoice", si.name, ignore_permissions=True)
     return {"name": invoice}
 
 

@@ -57,14 +57,11 @@ export function clean(obj) {
 }
 
 // ─── Bản có cache (TTL) cho dữ liệu đọc nhiều ─────────────────────────────
+// KHÔNG cache danh mục đặt hàng: quản lý ẩn / hiện sản phẩm (hoặc đổi giá) thì khách phải thấy
+// ngay lần mở form kế tiếp, không phải chờ cache hết hạn trên máy khách.
 export const cached = {
     dashboard(customer) {
         return store.ensure(`dashboard:${customer || ''}`, () => m('dashboard.summary', clean({ customer })), store.TTL.SHORT);
-    },
-    /** Danh mục form đặt hàng của 1 khách cho danh sách mã `codes` (views/_config.js). */
-    catalog(customer, codes) {
-        return store.ensure(`catalog:${customer || ''}`,
-            () => m('catalog.items', clean({ customer, codes: JSON.stringify(codes) })), store.TTL.MEDIUM);
     },
     channels() {
         return store.ensure('channels', () => m('accounts.channels'), store.TTL.MEDIUM);

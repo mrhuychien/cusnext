@@ -107,6 +107,10 @@ Bảng giá của khách: `Customer.default_price_list` → `Customer Group.defa
 
 - **Đơn hàng = Sales Invoice nháp** (như npp) → vận hành xử lý một luồng. Giá do ERPNext áp theo
   bảng giá + Pricing Rule.
+- Bước ghi Sales Invoice chạy trong `_utils.system_context()` (quyền hệ thống, sau khi app đã tự
+  kiểm phạm vi khách): ERPNext v16 kiểm quyền đọc Account của người đăng nhập bất kể
+  `ignore_permissions`, mà tài khoản khách không có role. `owner` của đơn vẫn là tài khoản khách.
+- Danh mục đặt hàng không cache ở trình duyệt: đổi giá / ẩn hiện có hiệu lực ngay lần mở form kế tiếp.
 - Ghi chú của khách: `Sales Invoice.custom_cus_note`.
 - Thể tích (m³) đọc từ `Item.custom_thể_tích` (cm³ / đơn vị kho) nếu site có; không có thì 0.
 - Field vận chuyển (`custom_trạng_thái_vận_chuyển`, `custom_chuyến_xe`, …) do hệ thống chính quản
@@ -132,6 +136,7 @@ cusnext/
 tests/
 ├── auth_check.py        # luồng đăng nhập + quyền, chạy không cần bench
 ├── visibility_check.py  # thứ tự ưu tiên ẩn / hiện + API cài đặt, không cần bench
+├── bench/               # thử trên Frappe + ERPNext v16 THẬT (HTTP + trình duyệt) — xem bench/README.md
 └── smoke.md        # checklist thử tay trên site thật
 ```
 
@@ -142,6 +147,10 @@ python3 -m py_compile cusnext/*.py cusnext/api/*.py cusnext/www/*.py
 for f in cusnext/public/cus/shell.js cusnext/public/cus/{lib,components,views}/*.js; do node --check "$f"; done
 python3 -B tests/auth_check.py && python3 -B tests/visibility_check.py
 ```
+
+Hai bộ trên chạy trên Frappe giả — **không thay được lượt thử trên bench thật** (`tests/bench/`):
+lỗi "khách không role không tạo được đơn" chỉ ERPNext thật mới lộ. Trước khi phát hành thay đổi ở
+`orders.py` / `catalog.py` / quyền, chạy `tests/bench/real_check.py` và `real_ui.js`.
 
 Thêm shared module (`lib/`, `components/`) → **thêm vào import map** trong `www/cus.html`.
 Sửa shell / thêm route → đổi `BUILD` (`shell.js`) **và** `SHELL_BUILD` (`www/cus.py`) cho khớp.

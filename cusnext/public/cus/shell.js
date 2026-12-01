@@ -5,9 +5,11 @@ import * as store from './lib/store.js';
 import { showToast } from './components/toast.js';
 import { initSeason, openSeasonPicker } from './components/season-picker.js';
 import { highlightActiveRoute } from './components/bottom-nav.js';
+import { closeModal } from './components/modal.js';
+import { closeNumpad } from './components/numpad.js';
 
 // PHẢI khớp SHELL_BUILD trong www/cus.py — đổi cả hai khi sửa shell / thêm route.
-const BUILD = '2026.11.30-2';
+const BUILD = '2026.12.01-1';
 
 const ctx = window.CUS_CONTEXT || {};
 if (!window.CUS_CONTEXT) console.error('[CUS] window.CUS_CONTEXT missing — kiểm tra www/cus.html');
@@ -100,6 +102,10 @@ for (const pattern of Object.keys(ROUTES)) {
 }
 
 router.setBeforeNavigate(({ path }) => {
+    // Chuyển trang (kể cả nút Back của máy) thì đóng hộp thoại / bàn phím số đang mở — không thì
+    // lớp phủ nằm lại trên trang mới và nuốt mọi cú chạm.
+    closeModal();
+    closeNumpad(false);
     const backBtn = document.getElementById('cus-btn-back');
     if (backBtn) backBtn.hidden = !(path !== '/' && path.split('/').length > 2);
 });

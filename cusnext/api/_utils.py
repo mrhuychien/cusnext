@@ -8,6 +8,8 @@ Hai tầng quyền (skill frappe-app-shipping-gotchas — cô lập dữ liệu 
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import frappe
 from frappe import _
 
@@ -85,3 +87,29 @@ def si_fields(*fieldnames: str) -> list[str]:
     chính quản lý — site chưa có thì bỏ qua, không nổ `Unknown column`)."""
     meta = frappe.get_meta("Sales Invoice")
     return [f for f in fieldnames if meta.has_field(f)]
+
+
+@contextmanager
+def system_context():
+    """Chạy 1 khối lệnh bằng quyền hệ thống; `yield` trả về user THẬT để ghi lại người thao tác.
+
+    Vì sao cần: tài khoản khách của portal KHÔNG có role nào. `doc.insert(ignore_permissions=True)`
+    chưa đủ với Sales Invoice — ERPNext v16 (`accounts/party.py: check_account_permission`) kiểm
+    quyền đọc Account của người đang đăng nhập BẤT KỂ cờ ignore_permissions → khách bị chặn
+    "User don't have permissions to select/read this account" (đã tái hiện trên bench thật).
+
+    CHỈ dùng SAU khi method đã tự kiểm phạm vi (require_customer / _own_invoice) và chỉ bọc đúng
+    bước ghi chứng từ. Chỉ đổi `session.user` (cùng cách frappe/website/doctype/web_form) —
+    KHÔNG dùng frappe.set_user() trong request: hàm đó ghi đè cả sid + dữ liệu phiên đang chạy.
+    """
+    session = frappe.local.session
+    real = session.user
+    session.user = "Administrator"
+    frappe.local.role_permissions = {}
+    frappe.local.user_perms = None
+    try:
+        yield real
+    finally:
+        session.user = real
+        frappe.local.role_permissions = {}
+        frappe.local.user_perms = None

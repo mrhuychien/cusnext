@@ -41,14 +41,16 @@ template, phiên / cookie của Frappe, dữ liệu ERPNext).
       company / bảng giá / hạn thanh toán theo điều khoản khách; `custom_cus_note` có ghi chú.
 - [ ] Pricing Rule đang chạy được áp (tổng tiền trên đơn = ERPNext tính).
 - [ ] Tin nhắn sau khi đặt: chia nhóm, TỔNG THÙNG / THỂ TÍCH / TỔNG TIỀN; "Sao chép & gửi Zalo" mở đúng số.
+- [ ] Tài khoản khách **không có role nào** tạo được đơn (không báo "User don't have permissions to
+      select/read this account"); Desk › Sales Invoice: `owner` là tài khoản khách, không phải Administrator.
 - [ ] Sửa đơn nháp → dòng hàng được thay; xoá đơn nháp → mất khỏi Desk.
 - [ ] Đơn đã submit: không có nút Sửa / Xoá; gọi thẳng `update_order` bị từ chối.
 
 ## 3b. Quản trị — ẩn / hiện sản phẩm (`#/ql-sp`)
 
 - [ ] Sau migrate có DocType `Cus Product Visibility`; `#/ql-sp` mở được, mặc định mọi công tắc bật.
-- [ ] Chọn 1 kênh → tắt "Cả nhóm: Hàng Tết" → khách thuộc kênh đó mất tab Hàng Tết trên form;
-      khách kênh khác không đổi.
+- [ ] Chọn 1 kênh → tắt "Cả nhóm: Hàng Tết" → khách thuộc kênh đó mất tab Hàng Tết trên form
+      (khách chỉ cần bấm lại tab Đặt hàng, không phải tải lại trang); khách kênh khác không đổi.
 - [ ] Trong kênh đó bật lại riêng 1 mã Tết → khách thấy lại tab Tết với đúng 1 mã.
 - [ ] Chọn 1 khách của kênh đó → dòng đang ẩn ghi "theo kênh"; bật 1 mã → chỉ khách này thấy mã đó.
 - [ ] Khách bị ẩn mã X gọi thẳng `cusnext.api.orders.create_order` với mã X → "Sản phẩm không áp dụng…".

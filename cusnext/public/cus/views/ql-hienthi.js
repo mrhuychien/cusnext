@@ -126,7 +126,7 @@ function draw() {
                 </div>
             </div>
             <p class="cus-text-sm cus-text-muted cus-mt-2">
-                Gạt tắt = <strong>ẩn</strong> khỏi form đặt hàng (khách cũng không đặt được qua đường khác).
+                Gạt tắt = <strong>ẩn</strong> khỏi form đặt hàng, có hiệu lực ngay lần khách mở form kế tiếp (khách cũng không đặt được qua đường khác).
                 ${isCustomer ? 'Cài ở đây <strong>đè</strong> cài đặt của kênh.' : 'Từng khách có thể được cài riêng để đè cài đặt này.'}
                 Cài theo sản phẩm đè cài theo nhóm sản phẩm.
             </p>
@@ -179,10 +179,9 @@ async function toggle(btn) {
     }
 }
 
-// Sau mỗi thay đổi: bỏ cache danh mục (form đặt hàng thấy ngay) + tải lại bảng (1 thay đổi ở
-// nhóm làm đổi trạng thái nhiều dòng — lấy lại từ server thay vì tự suy).
+// Sau mỗi thay đổi: tải lại bảng (1 thay đổi ở nhóm làm đổi trạng thái nhiều dòng — lấy lại từ
+// server thay vì tự suy). Form đặt hàng luôn tải danh mục mới nên khách thấy ngay lần mở kế tiếp.
 async function afterChange(message) {
-    api.store.invalidate();
     showToast(message, 'success', 1500);
     const y = window.scrollY;
     await loadSettings();
