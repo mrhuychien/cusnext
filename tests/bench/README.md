@@ -40,3 +40,5 @@ env/bin/python /đường/dẫn/cusnext/tests/bench/real_check.py http://127.0.0
 tests/bench/reset.sh <db_name>
 node /đường/dẫn/cusnext/tests/bench/real_ui.js        # cần playwright + chromium
 ```
+
+npp có bộ thử riêng trên cùng bench này: `nextnpp/tests/bench/` (tài khoản NPP + ẩn / hiện qua `/npp`).

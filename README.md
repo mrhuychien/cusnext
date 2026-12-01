@@ -90,6 +90,9 @@ kênh (nhóm khách hàng) hoặc một khách, rồi gạt công tắc từng s
 - Chỉ lưu cài đặt khi nó khác trạng thái đang thừa hưởng; "Xoá cài đặt riêng" đưa kênh / khách
   về theo cấp trên. Luật lưu ở DocType `Cus Product Visibility` (xem / sửa trên Desk cũng được).
 - Quản trị đặt hàng hộ cũng thấy đúng danh mục khách thấy.
+- **`/npp` dùng chung bộ luật này** (`npp/api/hienthi.py`, màn `/npp#/ql-ht`): cài cho kênh NPP hay cho
+  1 NPP ở app nào thì cả hai portal đều theo. Đừng đổi tên DocType / chữ ký `hidden_codes()`,
+  `get_settings()`, `set_rule()`, `clear_rules()`, `targets()` mà không sửa npp.
 
 ## Cấu hình (tuỳ chọn, `site_config.json`)
 
