@@ -138,7 +138,7 @@ async function renderDetail(container, customer) {
         ${banner({ title: info.customer_name, subtitle: info.customer, accentText: info.channel || '' })}
         ${info.disabled ? '<div class="cus-callout">⚠️ Khách hàng này đang bị vô hiệu trên ERPNext.</div>' : ''}
         <div class="cus-btn-grid cus-mt-3">
-            ${act('#/dat-hang', 'fa-cart-plus', 'Đặt hàng hộ')}
+            ${act('#/lam-don', 'fa-file-circle-plus', 'Làm đơn cho khách')}
             ${act('#/don-hang', 'fa-box', 'Đơn hàng')}
             ${act('#/cong-no', 'fa-coins', 'Công nợ')}
             ${act('#/thong-ke', 'fa-chart-column', 'Thống kê')}

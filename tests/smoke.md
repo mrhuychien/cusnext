@@ -58,6 +58,16 @@ template, phiên / cookie của Frappe, dữ liệu ERPNext).
 - [ ] Item Group trên ERP của các mã trong tab Tết đúng là "Hàng Tết" (hoặc nhóm con) — nếu mã nằm
       nhóm khác thì công tắc "Cả nhóm" không phủ mã đó (dòng nhóm trên màn hình cho thấy mã thuộc nhóm nào).
 
+## 3c. Quản trị — làm đơn gán cho khách (`#/lam-don`)
+
+- [ ] Vào `#/lam-don`: form như Đặt hàng nhưng thẻ sản phẩm ghi quy cách, **không có giá / tiền** ở
+      thẻ, thanh tổng, bảng xác nhận, nội dung đơn sau khi tạo.
+- [ ] Chọn hàng trước → "Lên đơn hàng" → hỏi khách → chọn 1 khách bất kỳ (kênh nào cũng được) → tạo đơn.
+      Desk › Sales Invoice: đơn nháp đúng khách, đúng **bảng giá của khách đó**, `owner` là người làm đơn.
+- [ ] Giỏ có mã đang ẩn với khách được chọn → mã đó rời giỏ, có thông báo.
+- [ ] "Sửa đơn" → đổi số lượng, giữ khách → cùng số đơn. Đổi sang khách khác → đơn mới, đơn cũ biến mất.
+- [ ] Tài khoản khách gọi `cusnext.api.orders.staff_save_order` → 403; không thấy mục Làm đơn.
+
 ## 4. Cô lập dữ liệu (2 tài khoản của 2 khách khác nhau)
 
 - [ ] Khách A mở `#/don-hang/<đơn của B>` → "Không tìm thấy đơn".

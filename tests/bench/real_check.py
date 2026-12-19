@@ -184,6 +184,59 @@ def main():
     st, r = kh.call(V + "set_rule", party_type="Customer Group", party="MT", scope_type="Item", scope="LX", visible=0)
     ok(st == 403, f"khách gọi set_rule → {st}")
 
+    print("── quản trị LÀM ĐƠN, gán cho khách bất kỳ (không đơn giá) ──")
+    O = A + "orders."
+    money = ("rate", "case_rate", "amount", "grand_total", "price_list_rate", "net_total", "price_list")
+
+    def no_money(obj) -> bool:
+        return not any(k in json.dumps(obj) for k in (f'"{m}"' for m in money))
+
+    st, cat0 = admin.must(A + "catalog.staff_items", codes=CODES)
+    ok(st == 200 and {i["item_code"] for i in cat0["items"]} == {"BXSD", "LX", "H15", "KNPQ", "TVV"} and no_money(cat0),
+       "staff_items chưa chọn khách: đủ 5 mã, KHÔNG có trường giá")
+    ok(st == 200 and {i["item_code"]: (i["order_uom"], i["per_case"]) for i in cat0["items"]}["BXSD"] == ("Thùng", 24),
+       "staff_items: có ĐVT đặt + quy cách")
+    for m, kw in (("catalog.staff_items", {"codes": CODES}), ("orders.staff_get_order", {"name": order or "x"}),
+                  ("orders.staff_save_order", {"customer": KB, "items": [{"item_code": "LX", "qty": 1, "uom": "Thùng"}]}),
+                  ("orders.staff_delete_order", {"invoice": order or "x"})):
+        st, r = kh.call(A + m, **kw)
+        ok(st == 403, f"khách gọi {m} → {st}")
+    st, r = admin.must(V + "set_rule", party_type="Customer", party=KB, scope_type="Item", scope="TVV", visible=0)
+    st, catB = admin.must(A + "catalog.staff_items", codes=CODES, customer=KB)
+    ok(st == 200 and "TVV" not in {i["item_code"] for i in catB["items"]} and len(catB["items"]) == 4,
+       "staff_items đã chọn khách B: bỏ mã đang ẩn với B")
+    st, r = admin.call(O + "staff_save_order", customer=KB, items=[{"item_code": "TVV", "qty": 1, "uom": "Thùng"}])
+    ok(st != 200 and "không áp dụng" in (r.get("msg") or ""), f"gán đơn có mã bị ẩn cho B → {st} {r.get('msg') if isinstance(r, dict) else r}")
+    st, r = admin.call(O + "staff_save_order", customer="KHONG-CO", items=[{"item_code": "LX", "qty": 1, "uom": "Thùng"}])
+    ok(st != 200 and "không hợp lệ" in (r.get("msg") or ""), f"gán cho khách không tồn tại → {st}")
+    st, r = admin.call(O + "staff_save_order", customer=KB, items=[])
+    ok(st != 200, f"đơn trống → {st}")
+    st, sv = admin.must(O + "staff_save_order", customer=KB, items=[{"item_code": "BXSD", "qty": 2, "uom": "Thùng"}], note="khách gọi điện")
+    ok(st == 200 and sv["customer"] == KB and sv["customer_name"] == "Siêu thị B" and sv["replaced"] is None and no_money(sv),
+       f"làm đơn gán cho B: {sv}")
+    made = sv["name"] if st == 200 else None
+    if made:
+        st, d = admin.must(O + "get_order", name=made, customer=KB)
+        ok(st == 200 and d["grand_total"] == 2 * 24 * 12000 and d["note"] == "khách gọi điện" and d["docstatus"] == 0,
+           f"đơn nháp của B: ERPNext áp giá bảng MT = {d.get('grand_total') if st == 200 else st}")
+        st, g = admin.must(O + "staff_get_order", name=made, _http="GET")
+        ok(st == 200 and g["customer"] == KB and g["items"] == [{"item_code": "BXSD", "item_name": g["items"][0]["item_name"], "qty": 2.0, "uom": "Thùng"}] and no_money(g),
+           "staff_get_order: khách + dòng hàng, KHÔNG có giá")
+        st, sv2 = admin.must(O + "staff_save_order", customer=KB, invoice=made, items=[{"item_code": "LX", "qty": 3, "uom": "Thùng"}], note="sửa")
+        ok(st == 200 and sv2["name"] == made and sv2["replaced"] is None, "sửa đơn, giữ khách → cùng số đơn")
+        st, sv3 = admin.must(O + "staff_save_order", customer=KN, invoice=made, items=[{"item_code": "LX", "qty": 3, "uom": "Thùng"}], note="chuyển khách")
+        ok(st == 200 and sv3["name"] != made and sv3["replaced"] == made and sv3["customer"] == KN, f"sửa đơn, ĐỔI khách → đơn mới thay đơn cũ: {sv3}")
+        st, r = admin.call(O + "staff_get_order", name=made, _http="GET")
+        ok(st != 200, f"đơn cũ đã bị xoá → {st}")
+        if st != 200 and sv3.get("name"):
+            st, d = admin.must(O + "get_order", name=sv3["name"], customer=KN)
+            ok(st == 200 and d["grand_total"] == 3 * 30 * 9000, f"đơn mới theo bảng giá của khách mới (TỈNH): {d.get('grand_total') if st == 200 else st}")
+            st, lst = admin.must(O + "list_orders", customer=KB)
+            ok(st == 200 and lst["rows"] == [], "khách cũ không còn đơn nào")
+            st, r = admin.must(O + "staff_delete_order", invoice=sv3["name"])
+            ok(st == 200, "staff_delete_order")
+    st, r = admin.must(V + "clear_rules", party_type="Customer", party=KB)
+
     print("── dọn + thu hồi ──")
     if order:
         st, r = kh.must(A + "orders.delete_order", invoice=order)

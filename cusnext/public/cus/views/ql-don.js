@@ -21,6 +21,7 @@ export async function render({ container, query }) {
                 ${channels.map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('')}
             </select>
             <span id="cus-don-sum" class="cus-text-sm cus-text-muted"></span>
+            <a class="cus-cn-btn" href="#/lam-don" style="margin-left:auto;text-decoration:none;"><i class="fas fa-file-circle-plus"></i> Làm đơn mới</a>
         </div>
         <div id="cus-don-list" class="cus-mt-3"><div class="cus-skeleton" style="height:260px;"></div></div>
     `;

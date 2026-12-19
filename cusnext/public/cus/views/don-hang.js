@@ -144,7 +144,10 @@ async function renderDetail(container, name) {
     document.getElementById('cus-back-list').addEventListener('click', () => { location.hash = withC('#/don-hang', customer); });
     if (draft) {
         document.getElementById('cus-edit').addEventListener('click', () => {
-            location.hash = withC('#/dat-hang', customer, 'edit=' + encodeURIComponent(inv.name));
+            // Quản trị đang xem thay khách → sửa ở màn Làm đơn (không đơn giá, đổi được khách).
+            location.hash = customer
+                ? '#/lam-don?edit=' + encodeURIComponent(inv.name)
+                : '#/dat-hang?edit=' + encodeURIComponent(inv.name);
         });
         document.getElementById('cus-delete').addEventListener('click', () => deleteOrder(inv.name));
     }

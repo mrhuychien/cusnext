@@ -2,6 +2,7 @@
 
 const ITEMS = [
     ['#/quan-ly', 'ov', '📊 Tổng quan'],
+    ['#/lam-don', 'ld', '🧾 Làm đơn'],
     ['#/ql-kh', 'kh', '👥 Khách hàng'],
     ['#/ql-tk', 'tk', '🔑 Tài khoản'],
     ['#/ql-sp', 'sp', '🛍️ Hiển thị sản phẩm'],

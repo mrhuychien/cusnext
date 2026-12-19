@@ -16,7 +16,7 @@ from frappe import _
 from frappe.utils import cint, flt, getdate, today
 
 from . import visibility
-from ._utils import default_company, price_list_of, require_customer, si_fields, system_context
+from ._utils import default_company, guard_manager, price_list_of, require_customer, si_fields, system_context
 
 NOTE_FIELD = "custom_cus_note"
 MAX_QTY = 9999
@@ -101,6 +101,12 @@ def create_order(items, note: str | None = None, customer: str | None = None) ->
     Returns: {"name", "grand_total"}
     """
     customer = require_customer(customer)
+    si = _insert_invoice(customer, items, note)
+    return {"name": si.name, "grand_total": flt(si.grand_total)}
+
+
+def _insert_invoice(customer: str, items, note):
+    """Dựng + lưu 1 Sales Invoice NHÁP cho `customer` (người gọi đã kiểm phạm vi khách)."""
     company = default_company()
     price_list = price_list_of(customer)
 
@@ -117,7 +123,7 @@ def create_order(items, note: str | None = None, customer: str | None = None) ->
         si.insert(ignore_permissions=True)
         # Người ĐẶT vẫn là user thật (không để "Administrator" đứng tên đơn của khách).
         si.db_set({"owner": user, "modified_by": user}, update_modified=False)
-    return {"name": si.name, "grand_total": flt(si.grand_total)}
+    return si
 
 
 def _due_date(customer: str, company: str):
@@ -224,3 +230,82 @@ def get_order(name: str, customer: str | None = None) -> dict:
                    "rate": flt(d.rate), "price_list_rate": flt(d.price_list_rate),
                    "amount": flt(d.amount)} for d in si.items],
     }
+
+
+# ─── QUẢN TRỊ: làm đơn rồi GÁN cho 1 khách bất kỳ (#/lam-don) ────────────
+# Màn này không dùng đơn giá → các method dưới đây KHÔNG trả tiền / giá (giá vẫn do ERPNext
+# áp theo bảng giá của khách được gán khi lưu đơn).
+def _staff_customer(customer: str) -> str:
+    """Khách được gán đơn: phải tồn tại và chưa bị vô hiệu."""
+    if not customer or not frappe.db.exists("Customer", {"name": customer, "disabled": 0}):
+        frappe.throw(_("Khách hàng không hợp lệ: {0}").format(customer or ""))
+    return customer
+
+
+def _staff_draft(invoice: str):
+    """Đơn NHÁP bất kỳ (quản trị) — else throw."""
+    if not invoice or not frappe.db.exists("Sales Invoice", invoice):
+        frappe.throw(_("Không tìm thấy đơn: {0}").format(invoice or ""))
+    si = frappe.get_doc("Sales Invoice", invoice)
+    if si.docstatus != 0:
+        frappe.throw(_("Đơn đã chốt hoặc đã huỷ — không sửa được."))
+    return si
+
+
+@frappe.whitelist(methods=["POST"])
+def staff_save_order(customer: str, items, note: str | None = None, invoice: str | None = None) -> dict:
+    """Quản trị làm đơn và gán cho khách `customer`; có `invoice` = sửa đơn nháp đó.
+
+    Sửa mà ĐỔI KHÁCH: tạo đơn nháp mới cho khách mới rồi xoá đơn cũ (cùng 1 giao dịch) — không
+    sửa trường customer tại chỗ, vì tên khách / địa chỉ / bảng giá / hạn thanh toán của đơn cũ
+    đều suy từ khách cũ và ERPNext không tự tính lại hết.
+
+    Args:
+        items: JSON list {"item_code", "qty", "uom"} — thay toàn bộ dòng hàng.
+    Returns: {"name", "customer", "customer_name", "replaced": <tên đơn cũ bị thay> | None}
+    """
+    guard_manager()
+    customer = _staff_customer(customer)
+    replaced = None
+    old = _staff_draft(invoice) if invoice else None
+    if old and old.customer == customer:
+        _apply_items(old, items)
+        _set_note(old, note)
+        with system_context() as user:
+            old.save(ignore_permissions=True)
+            old.db_set("modified_by", user, update_modified=False)
+        si = old
+    else:
+        si = _insert_invoice(customer, items, note)
+        if old:                              # đổi khách → bỏ đơn nháp của khách cũ
+            replaced = old.name
+            with system_context():
+                frappe.delete_doc("Sales Invoice", old.name, ignore_permissions=True)
+    return {"name": si.name, "customer": si.customer, "customer_name": si.customer_name, "replaced": replaced}
+
+
+@frappe.whitelist()
+def staff_get_order(name: str) -> dict:
+    """Đơn nháp để quản trị sửa ở màn Làm đơn — không cần biết trước khách, không trả giá.
+
+    Returns: {"name", "customer", "customer_name", "note", "items": [{item_code, item_name, qty, uom}]}
+    """
+    guard_manager()
+    si = _staff_draft(name)
+    return {
+        "name": si.name, "customer": si.customer, "customer_name": si.customer_name,
+        "note": si.get(NOTE_FIELD) if si.meta.has_field(NOTE_FIELD) else None,
+        "items": [{"item_code": d.item_code, "item_name": d.item_name, "qty": flt(d.qty), "uom": d.uom}
+                  for d in si.items],
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def staff_delete_order(invoice: str) -> dict:
+    """Quản trị xoá 1 đơn NHÁP (của khách bất kỳ)."""
+    guard_manager()
+    si = _staff_draft(invoice)
+    with system_context():
+        frappe.delete_doc("Sales Invoice", si.name, ignore_permissions=True)
+    return {"name": invoice}
+

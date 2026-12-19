@@ -46,7 +46,8 @@ thiếu (`cusnext/setup.py`, chạy sau install và mỗi lần migrate) nên kh
 | Route | Nội dung |
 |---|---|
 | `/cus#/quan-ly` | Tổng quan mọi kênh: doanh số, so kỳ, công nợ, đơn chờ, bảng theo kênh, top khách |
-| `/cus#/ql-kh` | Khách hàng mọi kênh (lọc kênh, tìm, sắp xếp) → chi tiết: xem thay, **đặt hàng hộ** |
+| `/cus#/lam-don` | **Làm đơn**: dựng đơn như form đặt hàng rồi gán cho khách bất kỳ — không hiện đơn giá; sửa đơn nháp, đổi khách |
+| `/cus#/ql-kh` | Khách hàng mọi kênh (lọc kênh, tìm, sắp xếp) → chi tiết: xem thay, làm đơn cho khách |
 | `/cus#/ql-tk` | **Tài khoản khách**: tạo cho khách có sẵn, tạo khách mới, link + QR, cấp lại, khoá, gán khách |
 | `/cus#/ql-sp` | **Hiển thị sản phẩm**: ẩn / hiện sản phẩm, nhóm sản phẩm theo kênh hoặc theo từng khách |
 | `/cus#/ql-don` | Đơn nháp đang chờ xử lý của mọi khách |
@@ -93,6 +94,21 @@ kênh (nhóm khách hàng) hoặc một khách, rồi gạt công tắc từng s
 - **`/npp` dùng chung bộ luật này** (`npp/api/hienthi.py`, màn `/npp#/ql-ht`): cài cho kênh NPP hay cho
   1 NPP ở app nào thì cả hai portal đều theo. Đừng đổi tên DocType / chữ ký `hidden_codes()`,
   `get_settings()`, `set_rule()`, `clear_rules()`, `targets()` mà không sửa npp.
+
+## Làm đơn và gán cho khách bất kỳ (`/cus#/lam-don`)
+
+Dành cho quản trị nhập đơn thay khách (khách gọi điện, nhắn Zalo…). Giao diện là form đặt hàng
+(2 tab, đặt theo thùng, bàn phím số, bảng xác nhận) cộng thẻ **"Gán đơn cho khách"**; **không
+hiện đơn giá hay tiền** — thẻ sản phẩm ghi quy cách, tổng ghi "thùng · m³".
+
+- Chọn hàng trước hay chọn khách trước đều được; bấm "Lên đơn hàng" khi chưa có khách thì hỏi khách.
+- Chọn khách xong, mã đang bị ẩn với khách đó (`#/ql-sp`) tự rời form và giỏ, có báo.
+- Đơn tạo ra là Sales Invoice nháp của khách được gán; giá do ERPNext áp theo **bảng giá của khách đó**.
+- Sửa đơn nháp ngay tại màn này (từ hộp thoại sau khi tạo, hoặc nút "Sửa" ở chi tiết đơn khi quản
+  trị xem thay khách). **Đổi khách khi sửa** = tạo đơn mới cho khách mới và xoá đơn cũ trong một
+  lần lưu (đơn có số mới) — không sửa khách tại chỗ, vì địa chỉ / bảng giá / hạn thanh toán của
+  đơn cũ đều theo khách cũ.
+- Server (`catalog.staff_items`, `orders.staff_*`) chỉ cho role quản trị và không trả về giá.
 
 ## Cấu hình (tuỳ chọn, `site_config.json`)
 

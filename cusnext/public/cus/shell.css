@@ -1192,3 +1192,14 @@ a.cus-kpi-link:hover { border-color: var(--cus-season-1); }
     border: 1px solid var(--cus-border); background: var(--cus-surface); color: var(--cus-text);
     font-size: .82rem; font-weight: 600; text-decoration: none; }
 .cus-chip:hover { border-color: var(--cus-season-1); }
+
+/* Làm đơn (#/lam-don): thẻ "Gán đơn cho khách" */
+.cus-ld-customer { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-left: 4px solid var(--cus-warning); }
+.cus-ld-customer.cus-ld-picked { border-left-color: var(--cus-success); }
+.cus-ld-who { min-width: 0; flex: 1; }
+.cus-ld-who .cus-font-bold { overflow-wrap: anywhere; }
+.cus-ld-pick { flex: none; width: auto; white-space: nowrap; }
+.cus-btn-primary.cus-ld-pick { padding: .6rem 1rem; }
+.cus-ld-warn { color: var(--cus-warning); font-weight: 700; }
+

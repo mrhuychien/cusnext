@@ -9,7 +9,7 @@ import { closeModal } from './components/modal.js';
 import { closeNumpad } from './components/numpad.js';
 
 // PHẢI khớp SHELL_BUILD trong www/cus.py — đổi cả hai khi sửa shell / thêm route.
-const BUILD = '2026.12.01-1';
+const BUILD = '2026.12.19-1';
 
 const ctx = window.CUS_CONTEXT || {};
 if (!window.CUS_CONTEXT) console.error('[CUS] window.CUS_CONTEXT missing — kiểm tra www/cus.html');
@@ -40,6 +40,7 @@ const NAV_CUSTOMER = [
 ];
 const NAV_MANAGER = [
     ['/quan-ly', 'fa-chart-pie', 'Tổng quan'],
+    ['/lam-don', 'fa-file-circle-plus', 'Làm đơn'],
     ['/ql-kh', 'fa-users', 'Khách hàng'],
     ['/ql-tk', 'fa-key', 'Tài khoản'],
     ['/ql-don', 'fa-clipboard-list', 'Đơn chờ'],
@@ -68,8 +69,9 @@ const ROUTES = {
     '/ql-tk':          ['ql-taikhoan', 'Tài khoản khách',  '/ql-tk'],
     '/ql-don':         ['ql-don',      'Đơn chờ xử lý',    '/ql-don'],
     '/ql-sp':          ['ql-hienthi',  'Hiển thị sản phẩm','/quan-ly'],
+    '/lam-don':        ['lam-don',     'Làm đơn',          '/lam-don'],
 };
-const MANAGER_ROUTES = new Set(['/quan-ly', '/ql-kh', '/ql-kh/:customer', '/ql-tk', '/ql-don', '/ql-sp']);
+const MANAGER_ROUTES = new Set(['/quan-ly', '/ql-kh', '/ql-kh/:customer', '/ql-tk', '/ql-don', '/ql-sp', '/lam-don']);
 
 const esc = (s) => { const d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; };
 

@@ -15,7 +15,7 @@ from frappe import _
 from frappe.utils import flt
 
 from . import visibility
-from ._utils import price_list_of, require_customer
+from ._utils import guard_manager, price_list_of, require_customer
 
 ORDER_UOM = "Thùng"                    # ĐVT đặt hàng (đổi: site_config cusnext_order_uom)
 VOLUME_FIELD = "custom_thể_tích"       # cm³ / 1 đơn vị kho (hộp) — field của hệ thống chính, có thì dùng
@@ -111,3 +111,54 @@ def items(codes, customer: str | None = None) -> dict:
             "case_volume": (flt(it.get(VOLUME_FIELD)) * per_case / 1_000_000) if has_volume else 0.0,
         })
     return out
+
+
+@frappe.whitelist()
+def staff_items(codes, customer: str | None = None) -> dict:
+    """Danh mục cho màn LÀM ĐƠN của quản trị (#/lam-don) — KHÔNG có giá.
+
+    Chưa chọn khách (`customer` trống): mọi mã đang bán trong `codes` (làm giỏ trước, gán khách sau).
+    Đã chọn khách: bỏ thêm các mã đang bị ẩn với khách đó (api/visibility.py).
+
+    Returns: {"items": [{item_code, item_name, image, item_group, stock_uom, order_uom, per_case,
+                         case_volume}]}
+    """
+    guard_manager()
+    if customer and not frappe.db.exists("Customer", customer):
+        frappe.throw(_("Khách hàng không tồn tại: {0}").format(customer))
+    codes = _parse_codes(codes)
+    if not codes:
+        return {"items": []}
+    fields = ["name", "item_name", "image", "item_group", "stock_uom"]
+    has_volume = frappe.get_meta("Item").has_field(VOLUME_FIELD)
+    if has_volume:
+        fields.append(VOLUME_FIELD)
+    rows = frappe.get_all(
+        "Item", filters={"name": ["in", codes], "disabled": 0, "is_sales_item": 1, "has_variants": 0},
+        fields=fields)
+    if customer:
+        hidden = visibility.hidden_codes(customer, rows)
+        rows = [r for r in rows if r["name"] not in hidden]
+    if not rows:
+        return {"items": []}
+    conv: dict = {}
+    for r in frappe.get_all(
+            "UOM Conversion Detail",
+            filters={"parenttype": "Item", "parent": ["in", [r["name"] for r in rows]]},
+            fields=["parent", "uom", "conversion_factor"]):
+        if flt(r["conversion_factor"]) > 0:
+            conv.setdefault(r["parent"], {})[r["uom"]] = flt(r["conversion_factor"])
+    order_uom_pref = frappe.conf.get("cusnext_order_uom") or ORDER_UOM
+    out = []
+    for it in rows:
+        factors = {**conv.get(it["name"], {}), it["stock_uom"]: 1.0}
+        order_uom = order_uom_pref if order_uom_pref in factors else it["stock_uom"]
+        per_case = factors[order_uom]
+        out.append({
+            "item_code": it["name"], "item_name": it["item_name"] or it["name"], "image": it.get("image"),
+            "item_group": it.get("item_group") or "", "stock_uom": it["stock_uom"],
+            "order_uom": order_uom, "per_case": per_case,
+            "case_volume": (flt(it.get(VOLUME_FIELD)) * per_case / 1_000_000) if has_volume else 0.0,
+        })
+    return {"items": out}
+
