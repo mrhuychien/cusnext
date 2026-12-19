@@ -67,6 +67,11 @@ template, phiên / cookie của Frappe, dữ liệu ERPNext).
 - [ ] Giỏ có mã đang ẩn với khách được chọn → mã đó rời giỏ, có thông báo.
 - [ ] "Sửa đơn" → đổi số lượng, giữ khách → cùng số đơn. Đổi sang khách khác → đơn mới, đơn cũ biến mất.
 - [ ] Tài khoản khách gọi `cusnext.api.orders.staff_save_order` → 403; không thấy mục Làm đơn.
+- [ ] **Tồn kho**: dòng "Tồn kho tính theo: …" liệt kê đúng các kho mong muốn (không đúng → khai
+      `cusnext_stock_warehouses`, restart). Chọn 3 mã, so "Tồn N thùng" trên thẻ với báo cáo tồn kho ERP
+      (tồn ĐVT kho ÷ hệ số Thùng, làm tròn xuống).
+- [ ] Đặt 1 mã vượt tồn → thẻ viền đỏ "thiếu N", khối "Thiếu hàng so với tồn kho" liệt kê mã đó, bảng xác
+      nhận có cột Tồn kho; vẫn tạo được đơn và hộp thoại sau khi tạo báo lại mã thiếu.
 
 ## 4. Cô lập dữ liệu (2 tài khoản của 2 khách khác nhau)
 

@@ -110,6 +110,17 @@ hiện đơn giá hay tiền** — thẻ sản phẩm ghi quy cách, tổng ghi 
   đơn cũ đều theo khách cũ.
 - Server (`catalog.staff_items`, `orders.staff_*`) chỉ cho role quản trị và không trả về giá.
 
+**Tồn kho và mã thiếu hàng.** Mỗi thẻ sản phẩm ghi tồn quy ra thùng nguyên ("Tồn 7 thùng", "Hết hàng").
+Mã đặt vượt tồn được viền đỏ, ghi "thiếu N", và liệt kê ở khối **"Thiếu hàng so với tồn kho"** trên form,
+trong bảng xác nhận (có cột Tồn kho), và trong hộp thoại sau khi lưu (server tính lại lúc lưu).
+
+- **Chỉ báo, không chặn**: đơn vượt tồn vẫn lưu được. Nội dung đơn để sao chép không chứa cảnh báo.
+- Tồn = tồn thực tế (`Bin.actual_qty`) của các kho được tính — form ghi rõ đang tính theo kho nào.
+  Mặc định cộng **mọi kho của công ty**; muốn chỉ tính kho thành phẩm thì khai trong `site_config.json`:
+  `"cusnext_stock_warehouses": ["Kho thành phẩm - HG"]` rồi `bench restart`.
+- Không trừ số đang nằm trong các đơn nháp khác, không giữ hàng. Tồn lẻ dưới 1 thùng tính là hết hàng.
+- Sản phẩm không quản lý tồn (`is_stock_item = 0`) không hiện tồn, không báo thiếu.
+
 ## Cấu hình (tuỳ chọn, `site_config.json`)
 
 | Khoá | Ý nghĩa | Mặc định |
@@ -117,6 +128,7 @@ hiện đơn giá hay tiền** — thẻ sản phẩm ghi quy cách, tổng ghi 
 | `cusnext_company` | Công ty xuất hoá đơn | Global Defaults › Default Company |
 | `cusnext_price_list` | Bảng giá khi khách và kênh đều không có | Selling Settings › Default Price List |
 | `cusnext_order_uom` | ĐVT đặt hàng (Item phải khai quy đổi) | `Thùng` |
+| `cusnext_stock_warehouses` | Danh sách kho dùng để tính tồn ở màn Làm đơn | mọi kho của công ty |
 | `cusnext_zalo_phone` | SĐT Zalo nhận đơn (nút "Sao chép & gửi Zalo") | số trong `_config.js` |
 
 Bảng giá của khách: `Customer.default_price_list` → `Customer Group.default_price_list` → mặc định.
@@ -147,6 +159,7 @@ cusnext/
 │   ├── accounts.py     quản trị tài khoản + tạo khách hàng
 │   ├── catalog.py · orders.py · dashboard.py · outstanding.py · analytics.py
 │   ├── visibility.py   ẩn / hiện sản phẩm theo kênh / khách (+ _visibility_core.py thuần)
+│   ├── stock.py        tồn kho cho màn Làm đơn (báo mã thiếu hàng)
 │   └── manager.py      số liệu mọi kênh
 ├── cus_portal/doctype/cus_product_visibility/   # luật ẩn / hiện
 ├── setup.py        # tạo Custom Field còn thiếu

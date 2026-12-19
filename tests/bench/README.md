@@ -7,10 +7,11 @@ thư mục này chạy app thật qua HTTP và trình duyệt thật trên một
 
 | File | Việc |
 |---|---|
-| `seed.py` | Dữ liệu mẫu: công ty, 5 sản phẩm (Thùng / Hộp), bảng giá `TỈNH` + `MT`, kênh `NPP` + `MT`, 3 khách, user quản lý |
+| `seed.py` | Dữ liệu mẫu: công ty, 5 sản phẩm (Thùng / Hộp) **có tồn kho** (nhập bằng phiếu kho), bảng giá `TỈNH` + `MT`, kênh `NPP` + `MT`, 3 khách, user quản lý; có npp thì thêm `custom_quycach` + tài khoản NPP thử |
 | `real_check.py` | ~55 bước qua HTTP: quản trị, tài khoản + đăng nhập link, danh mục, đặt / sửa / xoá đơn bằng **khách không role**, ẩn / hiện, thu hồi |
 | `real_ui.js` | Playwright trên server thật: quản lý ẩn nhóm + 1 mã → khách mở link → form chỉ còn mã được hiện → đặt đơn |
 | `real_ui_lamdon.js` | Playwright: quản trị làm giỏ → gán khách → không lộ giá → sửa / đổi khách / xoá đơn |
+| `real_ui_tonkho.js` | Playwright: thẻ ghi tồn, đặt vượt tồn → báo thiếu trên thẻ / khối danh sách / bảng xác nhận / sau khi lưu |
 | `reset.sh` | Dọn dữ liệu thử giữa các lượt |
 
 ## Dựng site thử (1 lần)
@@ -42,6 +43,8 @@ tests/bench/reset.sh <db_name>
 node /đường/dẫn/cusnext/tests/bench/real_ui.js        # cần playwright + chromium
 tests/bench/reset.sh <db_name>
 node /đường/dẫn/cusnext/tests/bench/real_ui_lamdon.js
+tests/bench/reset.sh <db_name>
+node /đường/dẫn/cusnext/tests/bench/real_ui_tonkho.js
 ```
 
 npp có bộ thử riêng trên cùng bench này: `nextnpp/tests/bench/` (tài khoản NPP + ẩn / hiện qua `/npp`).

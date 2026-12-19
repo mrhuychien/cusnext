@@ -2,6 +2,8 @@
 // thùng, bàn phím số, xác nhận), thêm phần chọn khách và KHÔNG hiện đơn giá / tiền.
 // Chọn hàng trước hay chọn khách trước đều được. Chọn khách xong thì mã đang bị ẩn với khách đó
 // (#/ql-sp) tự rời khỏi form và giỏ. Giá do ERPNext áp theo bảng giá của khách khi lưu đơn.
+// TỒN KHO: mỗi thẻ ghi số tồn (quy ra thùng); mã hết hàng / đặt vượt tồn được đánh dấu và liệt kê ở
+// khối "Thiếu hàng so với tồn kho" — CHỈ BÁO, không chặn lên đơn (cusnext/api/stock.py).
 // Server: cusnext.api.catalog.staff_items · orders.staff_save_order / staff_get_order / staff_delete_order.
 
 import { html } from '../lib/dom.js';
@@ -27,6 +29,7 @@ let editing = null;      // tên đơn nháp đang sửa
 let editCustomer = null; // khách của đơn đang sửa (để báo khi đổi khách)
 let note = '';           // ghi chú đang soạn / nạp từ đơn đang sửa
 let containerEl = null;
+let stockWarehouses = [];  // các kho được cộng tồn (server trả) — ghi rõ trên form
 
 const cssUrl = (u) => encodeURI(String(u)).replace(/['"()\\]/g, (ch) => '%' + ch.charCodeAt(0).toString(16));
 const clearCart = () => { Object.keys(QTY).forEach((k) => delete QTY[k]); };
@@ -36,6 +39,59 @@ const visibleTabs = () => Object.keys(ITEM_GROUPS).filter((k) => codesOf(k).leng
 /** "24 hộp / thùng" — quy cách thay cho dòng giá của form đặt hàng. */
 const packLabel = (it) => (it.per_case !== 1
     ? `${formatNumber(it.per_case)} ${String(it.stock_uom).toLowerCase()} / ${unitOf(it)}` : `Đặt theo ${unitOf(it)}`);
+
+// ─── Tồn kho (stock_cases = tồn quy ra ĐVT đặt; null = sản phẩm không quản lý tồn) ───────────
+/** Số thùng NGUYÊN còn trong kho, hoặc null nếu không quản lý tồn. */
+const stockOf = (it) => (it.stock_cases == null ? null : Math.max(0, Math.floor(it.stock_cases + 1e-9)));
+/** Số thùng đặt VƯỢT tồn của 1 mã (0 = đủ hàng / không quản lý tồn). */
+function shortOf(code) {
+    const it = ITEMS[code];
+    const have = it ? stockOf(it) : null;
+    return have == null ? 0 : Math.max(0, (QTY[code] || 0) - have);
+}
+/** Dòng tồn kho trên thẻ / bảng: { text, cls } — cls: '' | 'cus-ld-out' (hết hàng) | 'cus-ld-short' (đặt vượt tồn). */
+function stockInfo(code) {
+    const it = ITEMS[code];
+    const have = stockOf(it);
+    if (have == null) return { text: '', cls: '' };
+    const unit = unitOf(it);
+    const short = shortOf(code);
+    if (short > 0) return { text: `Tồn ${formatNumber(have)} ${unit} · thiếu ${formatNumber(short)}`, cls: 'cus-ld-short' };
+    if (have === 0) return { text: 'Hết hàng', cls: 'cus-ld-out' };
+    return { text: `Tồn ${formatNumber(have)} ${unit}`, cls: '' };
+}
+/** Các mã trong giỏ đang đặt vượt tồn: [{code, name, qty, have, short, unit}]. */
+function shortRows() {
+    return Object.keys(QTY).filter((c) => QTY[c] && ITEMS[c] && shortOf(c) > 0).map((c) => ({
+        code: c, name: cleanItemName(ITEMS[c].item_name), qty: QTY[c], have: stockOf(ITEMS[c]),
+        short: shortOf(c), unit: unitOf(ITEMS[c]) }));
+}
+/** Khối cảnh báo "Thiếu hàng so với tồn kho" ('' nếu giỏ đủ hàng). */
+function shortBlock(rows = shortRows()) {
+    if (!rows.length) return '';
+    return html`<div class="cus-ld-shortbox">
+        <div class="cus-font-bold">⚠️ Thiếu hàng so với tồn kho (${formatNumber(rows.length)} mã)</div>
+        <ul>${rows.map((r) => html`<li><strong>${escapeHtml(r.name)}</strong> <span class="cus-text-muted">${escapeHtml(r.code)}</span>
+            — đặt ${formatNumber(r.qty)}, tồn ${formatNumber(r.have)}, <strong>thiếu ${formatNumber(r.short)} ${escapeHtml(r.unit)}</strong></li>`).join('')}</ul>
+    </div>`;
+}
+/** Ghi chú phạm vi tồn kho: tồn đang cộng từ những kho nào (để số trên form đối chiếu được với ERP). */
+function stockNote() {
+    if (!Object.values(ITEMS).some((it) => it.stock_cases != null)) return '';
+    const n = stockWarehouses.length;
+    const names = n <= 3 ? stockWarehouses.join(', ') : `${stockWarehouses.slice(0, 3).join(', ')}… (${formatNumber(n)} kho)`;
+    return html`<div class="cus-ld-stocknote" id="cus-ld-stocknote" title="${escapeHtml(stockWarehouses.join(', '))}">
+        <i class="fas fa-warehouse"></i> Tồn kho tính theo: ${escapeHtml(names || 'chưa có kho nào')} · chỉ để báo thiếu hàng, không chặn lên đơn</div>`;
+}
+/** Vẽ lại dòng tồn + viền cảnh báo của 1 thẻ sản phẩm sau khi đổi số lượng. */
+function paintStock(code) {
+    const card = document.querySelector(`#cus-dh-grid .cus-product-card[data-code="${CSS.escape(code)}"]`);
+    if (!card) return;
+    const info = stockInfo(code);
+    card.classList.toggle('cus-ld-card-short', info.cls === 'cus-ld-short');
+    const el = card.querySelector('.cus-ld-stock');
+    if (el) { el.textContent = info.text; el.className = 'cus-ld-stock ' + info.cls; }
+}
 
 function resetAll() {
     clearCart();
@@ -89,6 +145,7 @@ async function refresh() {
         const cat = await api.m('catalog.staff_items', api.clean({
             codes: JSON.stringify(codes), customer: picked ? picked.customer : '' }));
         ITEMS = Object.fromEntries(cat.items.map((it) => [it.item_code, it]));
+        stockWarehouses = cat.stock_warehouses || [];
     } catch (err) {
         containerEl.innerHTML = qlNav('ld') + emptyState({ icon: '⚠️', title: 'Không tải được danh mục', message: err.message });
         return;
@@ -133,6 +190,8 @@ function draw() {
             <a class="cus-link" href="#/lam-don">Bỏ sửa, làm đơn mới</a>
         </div>` : ''}
         ${customerCard()}
+        ${stockNote()}
+        <div id="cus-ld-shortlist" class="cus-mt-3"></div>
         ${tabs.length ? html`
             <div class="cus-dh-tabs cus-mt-3">
                 ${tabs.map((key) => html`
@@ -197,6 +256,7 @@ function setQty(code, v, input) {
     v = Math.min(MAX_QTY, Math.max(0, parseInt(v, 10) || 0));
     QTY[code] = v;
     if (input) input.value = v;
+    paintStock(code);
     updateSummary();
 }
 
@@ -204,11 +264,13 @@ function renderGrid() {
     const grid = document.getElementById('cus-dh-grid');
     grid.innerHTML = codesOf(activeTab).map((code) => {
         const it = ITEMS[code];
+        const st = stockInfo(code);
         return html`
-            <div class="cus-product-card" data-code="${escapeHtml(code)}">
+            <div class="cus-product-card ${st.cls === 'cus-ld-short' ? 'cus-ld-card-short' : ''}" data-code="${escapeHtml(code)}">
                 <div class="cus-product-img" ${it.image ? `style="background-image:url('${cssUrl(it.image)}');"` : ''}></div>
                 <h6>${escapeHtml(cleanItemName(it.item_name))}</h6>
                 <div class="cus-product-price">${escapeHtml(packLabel(it))}</div>
+                <div class="cus-ld-stock ${st.cls}">${escapeHtml(st.text)}</div>
                 <div class="cus-qty-control">
                     <button class="cus-qty-btn" data-action="dec" type="button" aria-label="Giảm">−</button>
                     <input class="cus-qty-input" type="text" inputmode="none" readonly size="1" value="${QTY[code] || 0}" aria-label="Số lượng">
@@ -248,11 +310,15 @@ const totalText = (t) => `${t.qty} thùng · ${t.volume.toFixed(2)} m³`;
 function updateSummary() {
     const sum = document.getElementById('cus-dh-summary');
     if (!sum) return;
+    const short = shortRows();
+    const box = document.getElementById('cus-ld-shortlist');
+    if (box) box.innerHTML = shortBlock(short);
     const t = calcTotals();
     if (t.qty <= 0) { sum.hidden = true; return; }
     sum.hidden = false;
     sum.innerHTML = html`<strong>${t.qty}</strong> thùng · <strong>${t.volume.toFixed(2)} m³</strong>${picked
-        ? ` · ${escapeHtml(picked.customer_name)}` : ' · <span class="cus-ld-warn">chưa gán khách</span>'}`;
+        ? ` · ${escapeHtml(picked.customer_name)}` : ' · <span class="cus-ld-warn">chưa gán khách</span>'}${short.length
+        ? ` · <span class="cus-ld-warn">⚠️ thiếu ${formatNumber(short.length)} mã</span>` : ''}`;
 }
 
 // ─── Xác nhận: khách được gán + sửa số lượng ngay trong bảng ──────────────
@@ -274,11 +340,13 @@ function openReview() {
             <button class="cus-cn-btn cus-ld-pick" id="cus-ld-repick" type="button"><i class="fas fa-right-left"></i> Đổi khách</button>
         </div>
         ${moving ? '<div class="cus-callout cus-mt-3">Đơn đang sửa thuộc khách khác — lưu sẽ <strong>chuyển đơn sang khách này</strong> và cấp số đơn mới.</div>' : ''}
+        <div id="cus-ld-review-short" class="cus-mt-3">${shortBlock()}</div>
         <table class="cus-table cus-mt-3" id="cus-review-table">
-            <thead><tr><th>Sản phẩm</th><th class="cus-text-center">SL thùng</th></tr></thead>
+            <thead><tr><th>Sản phẩm</th><th class="cus-text-center">Tồn kho</th><th class="cus-text-center">SL thùng</th></tr></thead>
             <tbody>
                 ${rows.map((r) => html`<tr data-code="${escapeHtml(r.code)}">
                     <td data-label="Sản phẩm">${escapeHtml(r.name)}</td>
+                    <td data-label="Tồn kho" class="cus-text-center"><span class="cus-ld-stock cus-review-stock ${stockInfo(r.code).cls}">${escapeHtml(stockInfo(r.code).text || '—')}</span></td>
                     <td data-label="SL thùng" class="cus-text-center">
                         <div class="cus-qty-control">
                             <button class="cus-qty-btn" data-act="dec" type="button">−</button>
@@ -314,6 +382,10 @@ function openReview() {
         const code = tr.dataset.code;
         setQty(code, v);
         tr.querySelector('.cus-review-qty').value = QTY[code];
+        const info = stockInfo(code);
+        const stEl = tr.querySelector('.cus-review-stock');
+        stEl.textContent = info.text || '—'; stEl.className = 'cus-ld-stock cus-review-stock ' + info.cls;
+        document.getElementById('cus-ld-review-short').innerHTML = shortBlock();
         document.getElementById('cus-review-total').textContent = totalText(calcTotals());
         const gridInput = document.querySelector(`#cus-dh-grid .cus-product-card[data-code="${CSS.escape(code)}"] .cus-qty-input`);
         if (gridInput) gridInput.value = QTY[code];
@@ -392,7 +464,12 @@ function showSuccess(saved, who, rows, totals) {
     const msg = buildMessage(saved, rows, totals);
     const body = html`
         ${saved.replaced ? `<div class="cus-callout">Đơn cũ <strong>${escapeHtml(saved.replaced)}</strong> đã được thay bằng đơn này (đổi khách).</div>` : ''}
-        <pre class="cus-order-msg ${saved.replaced ? 'cus-mt-3' : ''}">${escapeHtml(msg)}</pre>
+        ${(saved.short || []).length ? html`<div class="cus-ld-shortbox ${saved.replaced ? 'cus-mt-3' : ''}" id="cus-ld-saved-short">
+            <div class="cus-font-bold">⚠️ Đơn có ${formatNumber(saved.short.length)} mã thiếu hàng so với tồn kho</div>
+            <ul>${saved.short.map((r) => html`<li><strong>${escapeHtml(cleanItemName(r.item_name || r.item_code))}</strong> <span class="cus-text-muted">${escapeHtml(r.item_code)}</span>
+                — đặt ${formatNumber(r.qty)}, tồn ${formatNumber(r.stock)}, <strong>thiếu ${formatNumber(r.short)} ${escapeHtml(String(r.uom || '').toLowerCase())}</strong></li>`).join('')}</ul>
+        </div>` : ''}
+        <pre class="cus-order-msg ${saved.replaced || (saved.short || []).length ? 'cus-mt-3' : ''}">${escapeHtml(msg)}</pre>
         <div class="cus-btn-grid cus-mt-3">
             <button class="cus-btn-primary" id="cus-ld-copy" type="button"><i class="fas fa-copy"></i> Sao chép đơn</button>
             <button class="cus-btn-primary" id="cus-ld-new" type="button"><i class="fas fa-plus"></i> Làm đơn khác</button>

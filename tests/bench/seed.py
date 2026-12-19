@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Seed dữ liệu thử cho 1 site bench THỬ (không chạy trên site thật): công ty, ĐVT, nhóm hàng,
-5 sản phẩm, 2 bảng giá, 2 kênh, 3 khách, 1 user quản lý (ql@example.com / Ql@123456xyz).
+5 sản phẩm (có tồn kho), 2 bảng giá, 2 kênh, 3 khách, 1 user quản lý (ql@example.com / Ql@123456xyz);
+có cài npp thì thêm field custom_quycach + tài khoản NPP thử.
 
     cd <bench>/sites && ../env/bin/python <repo>/tests/bench/seed.py <site>
 Idempotent — chạy lại không tạo trùng. Xem tests/bench/README.md.
@@ -67,9 +68,56 @@ def run():
                             "send_welcome_email": 0, "new_password": "Ql@123456xyz", "enabled": 1})
         u.insert(ignore_permissions=True)
         u.add_roles("Sales Manager")
+    _seed_stock()
+    _seed_npp_extras()
     frappe.db.commit()
     print("customers:", frappe.get_all("Customer", fields=["name", "customer_name", "customer_group"]))
     print("installed:", frappe.get_installed_apps())
+
+
+def _seed_stock():
+    """5 mã mẫu thành hàng CÓ quản lý tồn + nhập kho (đưa tồn về đúng bộ số mà real_*_tonkho dùng):
+    BXSD 150 hộp ở Finished Goods + 24 ở Stores = 174 = 7 thùng (24) lẻ 6 · LX 60 = 2 thùng (30) ·
+    H15 0 · KNPQ 5 hộp = 0 thùng (10) · TVV 240 = 20 thùng (12)."""
+    want = {"BXSD": {"Finished Goods - HG": 150, "Stores - HG": 24}, "LX": {"Finished Goods - HG": 60},
+            "H15": {}, "KNPQ": {"Finished Goods - HG": 5}, "TVV": {"Finished Goods - HG": 240}}
+    for code in want:
+        if not frappe.db.get_value("Item", code, "is_stock_item"):
+            it = frappe.get_doc("Item", code)
+            it.is_stock_item = 1
+            it.valuation_rate = 5000
+            it.save(ignore_permissions=True)
+    rows = []
+    for code, by_wh in want.items():
+        for wh, qty in by_wh.items():
+            have = frappe.db.get_value("Bin", {"item_code": code, "warehouse": wh}, "actual_qty") or 0
+            if qty - have > 0:
+                rows.append({"item_code": code, "qty": qty - have, "t_warehouse": wh, "basic_rate": 5000})
+    if rows:
+        se = frappe.get_doc({"doctype": "Stock Entry", "stock_entry_type": "Material Receipt",
+                             "purpose": "Material Receipt", "company": "Công ty cổ phần Hoàng Giang", "items": rows})
+        se.insert(ignore_permissions=True)
+        se.submit()
+
+
+def _seed_npp_extras():
+    """Thứ npp cần trên site thử (bỏ qua nếu chưa cài npp): field Item.custom_quycach (trên site thật do
+    ERP chính quản lý) và 1 tài khoản NPP có role đọc được Item / Item Price / Sales Invoice / Account."""
+    if "npp" not in frappe.get_installed_apps():
+        return
+    from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+    if not frappe.get_meta("Item").has_field("custom_quycach"):
+        create_custom_field("Item", {"fieldname": "custom_quycach", "label": "Quy cách", "fieldtype": "Int",
+                                     "insert_after": "stock_uom"})
+    for code, n in (("BXSD", 24), ("LX", 30), ("H15", 1), ("KNPQ", 10), ("TVV", 12)):
+        frappe.db.set_value("Item", code, "custom_quycach", n)
+    email = "npp-test@example.com"
+    if not frappe.db.exists("User", email):
+        u = frappe.get_doc({"doctype": "User", "email": email, "first_name": "NPP Thử", "send_welcome_email": 0,
+                            "new_password": "Npp@123456xyz", "enabled": 1})
+        u.insert(ignore_permissions=True)
+        u.add_roles("Sales User", "Accounts User", "Sales Master Manager")
+    frappe.db.set_value("User", email, "custom_customer", "NPP Hải Dương")
 
 
 if __name__ == "__main__":

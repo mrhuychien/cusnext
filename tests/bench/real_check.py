@@ -196,6 +196,9 @@ def main():
        "staff_items chưa chọn khách: đủ 5 mã, KHÔNG có trường giá")
     ok(st == 200 and {i["item_code"]: (i["order_uom"], i["per_case"]) for i in cat0["items"]}["BXSD"] == ("Thùng", 24),
        "staff_items: có ĐVT đặt + quy cách")
+    stock = {i["item_code"]: i["stock_cases"] for i in cat0["items"]} if st == 200 else {}
+    ok(stock == {"BXSD": 174 / 24, "LX": 2.0, "H15": 0.0, "KNPQ": 0.5, "TVV": 20.0},
+       f"staff_items kèm tồn kho quy ra thùng, cộng mọi kho của công ty: {stock}")
     for m, kw in (("catalog.staff_items", {"codes": CODES}), ("orders.staff_get_order", {"name": order or "x"}),
                   ("orders.staff_save_order", {"customer": KB, "items": [{"item_code": "LX", "qty": 1, "uom": "Thùng"}]}),
                   ("orders.staff_delete_order", {"invoice": order or "x"})):
@@ -214,6 +217,15 @@ def main():
     st, sv = admin.must(O + "staff_save_order", customer=KB, items=[{"item_code": "BXSD", "qty": 2, "uom": "Thùng"}], note="khách gọi điện")
     ok(st == 200 and sv["customer"] == KB and sv["customer_name"] == "Siêu thị B" and sv["replaced"] is None and no_money(sv),
        f"làm đơn gán cho B: {sv}")
+    ok(st == 200 and sv["short"] == [], "đặt 2 thùng BXSD (tồn 7) → không báo thiếu")
+    st, sh = admin.must(O + "staff_save_order", customer=KB, note="vượt tồn",
+                        items=[{"item_code": "BXSD", "qty": 8, "uom": "Thùng"}, {"item_code": "LX", "qty": 2, "uom": "Thùng"},
+                               {"item_code": "KNPQ", "qty": 1, "uom": "Thùng"}, {"item_code": "H15", "qty": 3, "uom": "Hộp"}])
+    short = {r["item_code"]: (r["qty"], r["stock"], r["short"], r["uom"]) for r in sh["short"]} if st == 200 else None
+    ok(short == {"BXSD": (8.0, 7, 1.0, "Thùng"), "KNPQ": (1.0, 0, 1.0, "Thùng"), "H15": (3.0, 0, 3.0, "Hộp")},
+       f"đặt vượt tồn VẪN lưu được, server báo đúng mã thiếu (LX đủ 2/2 không báo): {short}")
+    if st == 200:
+        st, r = admin.must(O + "staff_delete_order", invoice=sh["name"])
     made = sv["name"] if st == 200 else None
     if made:
         st, d = admin.must(O + "get_order", name=made, customer=KB)

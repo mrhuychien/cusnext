@@ -14,8 +14,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from . import visibility
-from ._utils import guard_manager, price_list_of, require_customer
+from . import stock, visibility
+from ._utils import default_company, guard_manager, price_list_of, require_customer
 
 ORDER_UOM = "Thùng"                    # ĐVT đặt hàng (đổi: site_config cusnext_order_uom)
 VOLUME_FIELD = "custom_thể_tích"       # cm³ / 1 đơn vị kho (hộp) — field của hệ thống chính, có thì dùng
@@ -120,15 +120,21 @@ def staff_items(codes, customer: str | None = None) -> dict:
     Chưa chọn khách (`customer` trống): mọi mã đang bán trong `codes` (làm giỏ trước, gán khách sau).
     Đã chọn khách: bỏ thêm các mã đang bị ẩn với khách đó (api/visibility.py).
 
+    Kèm TỒN KHO để màn hình báo mã thiếu hàng (api/stock.py): `stock_cases` = tồn quy ra ĐVT đặt
+    (thùng), None nếu sản phẩm không quản lý tồn.
+
     Returns: {"items": [{item_code, item_name, image, item_group, stock_uom, order_uom, per_case,
-                         case_volume}]}
+                         case_volume, stock_cases}],
+              "stock_warehouses": [tên các kho được cộng tồn]}
     """
     guard_manager()
     if customer and not frappe.db.exists("Customer", customer):
         frappe.throw(_("Khách hàng không tồn tại: {0}").format(customer))
+    company = default_company()
+    scope = {"stock_warehouses": stock.warehouses(company)}
     codes = _parse_codes(codes)
     if not codes:
-        return {"items": []}
+        return {"items": [], **scope}
     fields = ["name", "item_name", "image", "item_group", "stock_uom"]
     has_volume = frappe.get_meta("Item").has_field(VOLUME_FIELD)
     if has_volume:
@@ -140,7 +146,7 @@ def staff_items(codes, customer: str | None = None) -> dict:
         hidden = visibility.hidden_codes(customer, rows)
         rows = [r for r in rows if r["name"] not in hidden]
     if not rows:
-        return {"items": []}
+        return {"items": [], **scope}
     conv: dict = {}
     for r in frappe.get_all(
             "UOM Conversion Detail",
@@ -149,6 +155,7 @@ def staff_items(codes, customer: str | None = None) -> dict:
         if flt(r["conversion_factor"]) > 0:
             conv.setdefault(r["parent"], {})[r["uom"]] = flt(r["conversion_factor"])
     order_uom_pref = frappe.conf.get("cusnext_order_uom") or ORDER_UOM
+    on_hand = stock.stock_map([r["name"] for r in rows], company)
     out = []
     for it in rows:
         factors = {**conv.get(it["name"], {}), it["stock_uom"]: 1.0}
@@ -159,6 +166,7 @@ def staff_items(codes, customer: str | None = None) -> dict:
             "item_group": it.get("item_group") or "", "stock_uom": it["stock_uom"],
             "order_uom": order_uom, "per_case": per_case,
             "case_volume": (flt(it.get(VOLUME_FIELD)) * per_case / 1_000_000) if has_volume else 0.0,
+            "stock_cases": (on_hand[it["name"]] / per_case) if it["name"] in on_hand else None,
         })
-    return {"items": out}
+    return {"items": out, **scope}
 

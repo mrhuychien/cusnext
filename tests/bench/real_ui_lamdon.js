@@ -48,7 +48,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
   ok(JSON.stringify(rowCodes) === JSON.stringify(['BXSD']), 'mã đang ẩn với khách vừa chọn tự rời giỏ: còn ' + rowCodes);
   ok((await m.locator('.cus-toast').allTextContents()).some((t) => t.includes('Không bán cho khách này') && t.includes('TVV')), 'có báo mã bị bỏ');
   const heads = (await m.locator('#cus-review-table thead th').allTextContents()).map((t) => t.trim());
-  ok(JSON.stringify(heads) === JSON.stringify(['Sản phẩm', 'SL thùng']) && !HAS_MONEY.test(await m.textContent('.cus-modal-content')), 'bảng xác nhận chỉ có Sản phẩm + SL thùng, không tiền');
+  ok(JSON.stringify(heads) === JSON.stringify(['Sản phẩm', 'Tồn kho', 'SL thùng']) && !HAS_MONEY.test(await m.textContent('.cus-modal-content')), 'bảng xác nhận: Sản phẩm + Tồn kho + SL thùng, không có tiền');
   ok((await m.textContent('#cus-review-total')).trim() === '2 thùng · 0.04 m³', 'tổng: ' + (await m.textContent('#cus-review-total')).trim());
   await m.fill('#cus-dh-note', 'khách gọi điện'); await m.click('#cus-dh-confirm');
   await m.waitForSelector('#cus-ld-copy', { timeout: 20000 });

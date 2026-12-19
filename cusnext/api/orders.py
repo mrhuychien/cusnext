@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, today
 
-from . import visibility
+from . import stock, visibility
 from ._utils import default_company, guard_manager, price_list_of, require_customer, si_fields, system_context
 
 NOTE_FIELD = "custom_cus_note"
@@ -262,7 +262,8 @@ def staff_save_order(customer: str, items, note: str | None = None, invoice: str
 
     Args:
         items: JSON list {"item_code", "qty", "uom"} — thay toàn bộ dòng hàng.
-    Returns: {"name", "customer", "customer_name", "replaced": <tên đơn cũ bị thay> | None}
+    Returns: {"name", "customer", "customer_name", "replaced": <tên đơn cũ bị thay> | None,
+              "short": [dòng vượt tồn kho lúc lưu — xem _shortages]}
     """
     guard_manager()
     customer = _staff_customer(customer)
@@ -281,7 +282,29 @@ def staff_save_order(customer: str, items, note: str | None = None, invoice: str
             replaced = old.name
             with system_context():
                 frappe.delete_doc("Sales Invoice", old.name, ignore_permissions=True)
-    return {"name": si.name, "customer": si.customer, "customer_name": si.customer_name, "replaced": replaced}
+    return {"name": si.name, "customer": si.customer, "customer_name": si.customer_name,
+            "replaced": replaced, "short": _shortages(si)}
+
+
+def _shortages(si) -> list[dict]:
+    """Dòng của đơn VƯỢT tồn kho tại lúc lưu (chỉ báo, không chặn) — theo ĐVT của dòng.
+
+    Returns: [{item_code, item_name, uom, qty, stock, short}]  stock = tồn quy ra <uom>, làm tròn xuống.
+    """
+    need: dict = {}
+    for d in si.items:
+        n = need.setdefault(d.item_code, {"item_name": d.item_name, "uom": d.uom, "qty": 0.0,
+                                          "stock_qty": 0.0, "cf": flt(d.conversion_factor) or 1.0})
+        n["qty"] += flt(d.qty)
+        n["stock_qty"] += flt(d.stock_qty)
+    on_hand = stock.stock_map(list(need), si.company)
+    out = []
+    for code, n in need.items():
+        if code in on_hand and n["stock_qty"] > on_hand[code] + 1e-6:
+            have = int((on_hand[code] + 1e-6) // n["cf"])
+            out.append({"item_code": code, "item_name": n["item_name"], "uom": n["uom"],
+                        "qty": n["qty"], "stock": have, "short": n["qty"] - have})
+    return out
 
 
 @frappe.whitelist()
