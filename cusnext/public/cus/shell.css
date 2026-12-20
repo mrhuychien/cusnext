@@ -1214,3 +1214,4 @@ a.cus-kpi-link:hover { border-color: var(--cus-season-1); }
 .cus-ld-shortbox .cus-text-muted { color: #b91c1c; opacity: .75; }
 #cus-ld-shortlist:empty, #cus-ld-review-short:empty { display: none; }
 .cus-ld-stocknote { font-size: .75rem; color: var(--cus-text-3); margin-top: 8px; }
+.cus-ld-stockwarn { color: var(--cus-danger); font-weight: 700; }

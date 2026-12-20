@@ -125,13 +125,14 @@ def staff_items(codes, customer: str | None = None) -> dict:
 
     Returns: {"items": [{item_code, item_name, image, item_group, stock_uom, order_uom, per_case,
                          case_volume, stock_cases}],
-              "stock_warehouses": [tên các kho được cộng tồn]}
+              "stock_warehouses": [kho được cộng tồn], "stock_missing": [tên kho khai báo không tìm thấy]}
     """
     guard_manager()
     if customer and not frappe.db.exists("Customer", customer):
         frappe.throw(_("Khách hàng không tồn tại: {0}").format(customer))
     company = default_company()
-    scope = {"stock_warehouses": stock.warehouses(company)}
+    wh = stock.resolve(company)
+    scope = {"stock_warehouses": wh["warehouses"], "stock_missing": wh["missing"]}
     codes = _parse_codes(codes)
     if not codes:
         return {"items": [], **scope}
@@ -155,7 +156,7 @@ def staff_items(codes, customer: str | None = None) -> dict:
         if flt(r["conversion_factor"]) > 0:
             conv.setdefault(r["parent"], {})[r["uom"]] = flt(r["conversion_factor"])
     order_uom_pref = frappe.conf.get("cusnext_order_uom") or ORDER_UOM
-    on_hand = stock.stock_map([r["name"] for r in rows], company)
+    on_hand = stock.stock_map([r["name"] for r in rows], wh["warehouses"])
     out = []
     for it in rows:
         factors = {**conv.get(it["name"], {}), it["stock_uom"]: 1.0}

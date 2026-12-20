@@ -297,7 +297,7 @@ def _shortages(si) -> list[dict]:
                                           "stock_qty": 0.0, "cf": flt(d.conversion_factor) or 1.0})
         n["qty"] += flt(d.qty)
         n["stock_qty"] += flt(d.stock_qty)
-    on_hand = stock.stock_map(list(need), si.company)
+    on_hand = stock.stock_map(list(need), stock.resolve(si.company)["warehouses"])
     out = []
     for code, n in need.items():
         if code in on_hand and n["stock_qty"] > on_hand[code] + 1e-6:

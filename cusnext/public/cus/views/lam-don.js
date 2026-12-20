@@ -30,6 +30,7 @@ let editCustomer = null; // khách của đơn đang sửa (để báo khi đổ
 let note = '';           // ghi chú đang soạn / nạp từ đơn đang sửa
 let containerEl = null;
 let stockWarehouses = [];  // các kho được cộng tồn (server trả) — ghi rõ trên form
+let stockMissing = [];     // tên kho khai báo mà ERP không có (server trả) — báo trên form
 
 const cssUrl = (u) => encodeURI(String(u)).replace(/['"()\\]/g, (ch) => '%' + ch.charCodeAt(0).toString(16));
 const clearCart = () => { Object.keys(QTY).forEach((k) => delete QTY[k]); };
@@ -75,13 +76,21 @@ function shortBlock(rows = shortRows()) {
             — đặt ${formatNumber(r.qty)}, tồn ${formatNumber(r.have)}, <strong>thiếu ${formatNumber(r.short)} ${escapeHtml(r.unit)}</strong></li>`).join('')}</ul>
     </div>`;
 }
-/** Ghi chú phạm vi tồn kho: tồn đang cộng từ những kho nào (để số trên form đối chiếu được với ERP). */
+/** Ghi chú phạm vi tồn kho: tồn đang cộng ở kho nào (để số trên form đối chiếu được với ERP).
+ *  Không tìm thấy kho nào → báo đỏ, form không hiện số tồn (server không trả số). */
 function stockNote() {
+    const lost = stockMissing.length ? `Không tìm thấy kho ${stockMissing.join(', ')} trên ERP` : '';
+    if (!stockWarehouses.length) {
+        if (!lost) return '';
+        return html`<div class="cus-ld-stocknote cus-ld-stockwarn" id="cus-ld-stocknote">
+            ⚠️ ${escapeHtml(lost)} — chưa tính được tồn kho. Báo quản trị hệ thống kiểm tra tên kho.</div>`;
+    }
     if (!Object.values(ITEMS).some((it) => it.stock_cases != null)) return '';
     const n = stockWarehouses.length;
     const names = n <= 3 ? stockWarehouses.join(', ') : `${stockWarehouses.slice(0, 3).join(', ')}… (${formatNumber(n)} kho)`;
     return html`<div class="cus-ld-stocknote" id="cus-ld-stocknote" title="${escapeHtml(stockWarehouses.join(', '))}">
-        <i class="fas fa-warehouse"></i> Tồn kho tính theo: ${escapeHtml(names || 'chưa có kho nào')} · chỉ để báo thiếu hàng, không chặn lên đơn</div>`;
+        <i class="fas fa-warehouse"></i> Tồn kho tính theo: ${escapeHtml(names)} · chỉ để báo thiếu hàng, không chặn lên đơn${lost
+        ? html`<span class="cus-ld-stockwarn"> · ⚠️ ${escapeHtml(lost)}</span>` : ''}</div>`;
 }
 /** Vẽ lại dòng tồn + viền cảnh báo của 1 thẻ sản phẩm sau khi đổi số lượng. */
 function paintStock(code) {
@@ -146,6 +155,7 @@ async function refresh() {
             codes: JSON.stringify(codes), customer: picked ? picked.customer : '' }));
         ITEMS = Object.fromEntries(cat.items.map((it) => [it.item_code, it]));
         stockWarehouses = cat.stock_warehouses || [];
+        stockMissing = cat.stock_missing || [];
     } catch (err) {
         containerEl.innerHTML = qlNav('ld') + emptyState({ icon: '⚠️', title: 'Không tải được danh mục', message: err.message });
         return;

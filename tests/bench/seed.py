@@ -75,12 +75,18 @@ def run():
     print("installed:", frappe.get_installed_apps())
 
 
+TP_WAREHOUSE = "Thành phẩm - HGC"   # kho thành phẩm — tên đúng như trên site thật (api/stock.py)
+
+
 def _seed_stock():
-    """5 mã mẫu thành hàng CÓ quản lý tồn + nhập kho (đưa tồn về đúng bộ số mà real_*_tonkho dùng):
-    BXSD 150 hộp ở Finished Goods + 24 ở Stores = 174 = 7 thùng (24) lẻ 6 · LX 60 = 2 thùng (30) ·
-    H15 0 · KNPQ 5 hộp = 0 thùng (10) · TVV 240 = 20 thùng (12)."""
-    want = {"BXSD": {"Finished Goods - HG": 150, "Stores - HG": 24}, "LX": {"Finished Goods - HG": 60},
-            "H15": {}, "KNPQ": {"Finished Goods - HG": 5}, "TVV": {"Finished Goods - HG": 240}}
+    """5 mã mẫu thành hàng CÓ quản lý tồn + nhập kho. Kho thành phẩm "Thành phẩm - HGC" mang bộ số mà
+    real_*_tonkho dùng: BXSD 168 hộp = 7 thùng (24) · LX 60 = 2 thùng (30) · H15 0 · KNPQ 5 hộp =
+    0 thùng (10) · TVV 240 = 20 thùng (12). Các kho KHÁC cũng có hàng (Finished Goods, Stores) để
+    chứng minh màn Làm đơn CHỈ cộng kho thành phẩm (cộng nhầm thì BXSD ra 14 thùng)."""
+    _ensure_tp_warehouse()
+    fg, st = "Finished Goods - HG", "Stores - HG"
+    want = {"BXSD": {TP_WAREHOUSE: 168, fg: 150, st: 24}, "LX": {TP_WAREHOUSE: 60, fg: 60},
+            "H15": {}, "KNPQ": {TP_WAREHOUSE: 5, fg: 5}, "TVV": {TP_WAREHOUSE: 240, fg: 240}}
     for code in want:
         if not frappe.db.get_value("Item", code, "is_stock_item"):
             it = frappe.get_doc("Item", code)
@@ -98,6 +104,18 @@ def _seed_stock():
                              "purpose": "Material Receipt", "company": "Công ty cổ phần Hoàng Giang", "items": rows})
         se.insert(ignore_permissions=True)
         se.submit()
+
+
+def _ensure_tp_warehouse():
+    """Kho "Thành phẩm - HGC". Công ty thử viết tắt HG nên ERPNext đặt tên "Thành phẩm - HG" → đổi tên
+    bằng SQL ngay khi vừa tạo (chưa có chứng từ nào trỏ tới) để khớp đúng tên trên site thật."""
+    if frappe.db.exists("Warehouse", TP_WAREHOUSE):
+        return
+    w = frappe.get_doc({"doctype": "Warehouse", "warehouse_name": "Thành phẩm",
+                        "company": "Công ty cổ phần Hoàng Giang", "parent_warehouse": "All Warehouses - HG"})
+    w.insert(ignore_permissions=True)
+    frappe.db.sql("UPDATE `tabWarehouse` SET name=%s WHERE name=%s", (TP_WAREHOUSE, w.name))
+    frappe.clear_cache(doctype="Warehouse")
 
 
 def _seed_npp_extras():
